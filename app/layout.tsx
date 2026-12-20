@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import { Inter, Playfair_Display } from "next/font/google";
+import "./globals.css";
+import Analytics from "@/components/Analytics";
+import Providers from "./providers";
+
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+});
+
+const playfair = Playfair_Display({
+  variable: "--font-playfair",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: "FEMMI | Semijoias Premium, Prata 925 & Moissanite",
+  description:
+    "Brilhe com leveza e FEMMInilidade. Semijoias em banho de ouro 18k e ródio, Prata 925 e joias em Moissanite sob encomenda. De Brasília para todo o Brasil com 5% OFF no PIX.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="pt-BR"
+      className={`${inter.variable} ${playfair.variable} h-full antialiased`}
+    >
+      <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900 font-sans">
+        <Providers>
+          <Analytics />
+          {children}
+        </Providers>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,219 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  CLIENT
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum SenderType {
+  USER
+  AI
+}
+
+model User {
+  id            String          @id @default(uuid())
+  name          String?
+  email         String          @unique
+  password      String
+  role          Role            @default(CLIENT)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  orders        Order[]
+  wishlists     Wishlist[]
+  chatSessions  ChatSession[]
+  abandonedCarts AbandonedCart[]
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String
+  slug        String    @unique
+  description String?
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Product {
+  id           String           @id @default(uuid())
+  name         String
+  description  String
+  price        Float
+  stock        Int              @default(0)
+  isFeatured   Boolean          @default(false)
+  isNew        Boolean          @default(true)
+  sku          String           @unique
+  categoryId   String
+  category     Category         @relation(fields: [categoryId], references: [id])
+  images       ProductImage[]
+  variants     ProductVariant[]
+  orderItems   OrderItem[]
+  wishlists    Wishlist[]
+  reviews      ProductReview[]
+  // Dimensões para cálculo de frete real (Melhor Envio)
+  weightGrams  Int              @default(50)   // Peso em gramas
+  heightCm     Float            @default(2.0)  // Altura em cm
+  widthCm      Float            @default(5.0)  // Largura em cm
+  lengthCm     Float            @default(5.0)  // Comprimento em cm
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+}
+
+model ProductImage {
+  id        String   @id @default(uuid())
+  url       String
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model ProductVariant {
+  id              String   @id @default(uuid())
+  name            String   // ex: "Banho", "Tamanho"
+  value           String   // ex: "Ouro 18k", "Ródio Branco", "16"
+  stockAdjustment Int      @default(0)
+  priceAdjustment Float    @default(0.0)
+  productId       String
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt       DateTime @default(now())
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  userId          String?
+  user            User?       @relation(fields: [userId], references: [id])
+  totalAmount     Float
+  status          OrderStatus @default(PENDING)
+  couponCode      String?
+  items           OrderItem[]
+  // Gateway de Pagamento (Asaas)
+  paymentId       String?     // ID da transação no Asaas
+  pixCopyPaste    String?     // Código PIX copia-e-cola
+  pixExpiresAt    DateTime?   // Expiração do PIX dinâmico
+  paymentMethod   String?     // "pix" | "card"
+  // Logística (Melhor Envio)
+  trackingCode    String?     // Código de rastreio dos Correios
+  shippingService String?     // "pac" | "sedex"
+  shippingPrice   Float       @default(0)
+  // Pós-venda
+  deliveredAt     DateTime?   // Data de entrega confirmada
+  postSaleSent    Boolean     @default(false) // E-mail de pós-venda enviado
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+model OrderItem {
+  id        String   @id @default(uuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int
+  price     Float
+}
+
+model Coupon {
+  id              String   @id @default(uuid())
+  code            String   @unique
+  discountPercent Float
+  expiresAt       DateTime
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+}
+
+model Wishlist {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+}
+
+model AbandonedCart {
+  id          String   @id @default(uuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  email       String
+  items       Json     // Lista de itens contendo { productId, quantity, variantId? }
+  isRecovered Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ChatSession {
+  id        String        @id @default(uuid())
+  userId    String?
+  user      User?         @relation(fields: [userId], references: [id])
+  title     String?
+  messages  ChatMessage[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model ChatMessage {
+  id        String      @id @default(uuid())
+  sessionId String
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sender    SenderType
+  message   String
+  createdAt DateTime    @default(now())
+}
+
+model ContactMessage {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model NewsletterLead {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
+
+model Banner {
+  id          String   @id @default(uuid())
+  title       String
+  subtitle    String?
+  imageUrl    String
+  linkUrl     String?  @default("#destaques")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model SiteSetting {
+  key   String @id
+  value String
+}
+
+model ProductReview {
+  id         String   @id @default(uuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  authorName String
+  authorCity String?
+  rating     Int      // 1 a 5
+  comment    String
+  photoUrl   String?
+  isVerified Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}

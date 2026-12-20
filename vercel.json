@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/recover-carts",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/post-sale",
+      "schedule": "0 9 * * *"
+    }
+  ]
+}

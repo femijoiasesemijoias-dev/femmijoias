@@ -1,0 +1,811 @@
+"use client";
+
+import React, { useState, useEffect, useMemo } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  ShoppingBag,
+  ChevronLeft,
+  ChevronRight,
+  ShieldCheck,
+  Truck,
+  Gift,
+  RefreshCw,
+  Ruler,
+  MessageCircle,
+  Sparkles,
+  Check,
+  X,
+  Share2,
+  ArrowLeft,
+} from "lucide-react";
+import CartDrawer from "@/components/CartDrawer";
+import CheckoutModal from "@/components/CheckoutModal";
+import ProductReviews from "@/components/ProductReviews";
+import { trackEvent } from "@/analytics/pixel";
+import {
+  ProductDetailData,
+  PIX_DISCOUNT_PERCENT,
+  MAX_INSTALLMENTS,
+  getPixPrice,
+  getProductPath,
+} from "@/lib/product-utils";
+
+interface CartItem {
+  id: string;
+  name: string;
+  price: number;
+  image: string;
+  quantity: number;
+}
+
+interface ProductDetailClientProps {
+  product: ProductDetailData;
+  relatedProducts: ProductDetailData[];
+  siteSettings: Record<string, string>;
+}
+
+const RING_SIZES = [
+  { aro: "12", circunferencia: "5,2 cm" },
+  { aro: "14", circunferencia: "5,4 cm" },
+  { aro: "16", circunferencia: "5,6 cm" },
+  { aro: "18", circunferencia: "5,8 cm" },
+  { aro: "20", circunferencia: "6,0 cm" },
+  { aro: "22", circunferencia: "6,2 cm" },
+];
+
+const NECKLACE_LENGTHS = [
+  { tamanho: "40 cm (Choker)", caimento: "Rente ao pescoço, ideal para base do mix" },
+  { tamanho: "45 cm (Curto)", caimento: "Altura da clavícula — tamanho clássico" },
+  { tamanho: "50 cm (Médio)", caimento: "Logo abaixo da clavícula, ótimo com pingentes" },
+  { tamanho: "60 cm (Longo)", caimento: "Altura do busto, perfeito para sobreposições" },
+];
+
+export default function ProductDetailClient({
+  product,
+  relatedProducts,
+  siteSettings,
+}: ProductDetailClientProps) {
+  const images =
+    product.images && product.images.length > 0
+      ? product.images
+      : [{ id: "fallback", url: "/ring_gold.png" }];
+
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [quantity, setQuantity] = useState(1);
+  const [showSizeGuide, setShowSizeGuide] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  // Agrupamento de variantes por tipo (ex: "Banho", "Tamanho")
+  const variantGroups = useMemo(() => {
+    const groups: Record<string, typeof product.variants> = {};
+    for (const v of product.variants || []) {
+      if (!groups[v.name]) groups[v.name] = [];
+      groups[v.name].push(v);
+    }
+    return groups;
+  }, [product.variants]);
+
+  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>(() => {
+    const initial: Record<string, string> = {};
+    for (const [groupName, list] of Object.entries(variantGroups)) {
+      if (list.length > 0) initial[groupName] = list[0].id;
+    }
+    return initial;
+  });
+
+  // Carrinho & Checkout integrados com localStorage ("femmi_cart")
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [checkoutShippingPrice, setCheckoutShippingPrice] = useState(0);
+  const [checkoutShippingName, setCheckoutShippingName] = useState("Sem Envio");
+  const [checkoutCouponCode, setCheckoutCouponCode] = useState("");
+  const [checkoutDiscountAmount, setCheckoutDiscountAmount] = useState(0);
+
+  const freeShippingMin = Number(siteSettings.free_shipping_min) || 350;
+
+  // Ajuste de preço pelas variantes selecionadas
+  const variantPriceAdjustment = useMemo(() => {
+    let adj = 0;
+    for (const variantId of Object.values(selectedVariants)) {
+      const found = product.variants?.find((v) => v.id === variantId);
+      if (found) adj += found.priceAdjustment;
+    }
+    return adj;
+  }, [selectedVariants, product.variants]);
+
+  const finalPrice = product.price + variantPriceAdjustment;
+  const pixPrice = getPixPrice(finalPrice);
+  const installmentPrice = finalPrice / MAX_INSTALLMENTS;
+
+  // Carrega carrinho do localStorage e dispara ViewContent no Meta Pixel
+  useEffect(() => {
+    try {
+      const localCart = localStorage.getItem("femmi_cart");
+      if (localCart) {
+        setCartItems(JSON.parse(localCart));
+      }
+    } catch {
+      // ignora erro de parse
+    }
+
+    trackEvent("ViewContent", {
+      content_ids: [product.sku || product.id],
+      content_name: product.name,
+      content_category: product.category?.name || "Semijoias",
+      content_type: "product",
+      value: product.price,
+      currency: "BRL",
+    });
+  }, [product]);
+
+  const saveCart = (items: CartItem[]) => {
+    setCartItems(items);
+    localStorage.setItem("femmi_cart", JSON.stringify(items));
+  };
+
+  const addProductToCart = (target: ProductDetailData, qty = 1, variantLabel?: string) => {
+    const displayName = variantLabel ? `${target.name} (${variantLabel})` : target.name;
+    const itemPrice =
+      target.id === product.id ? finalPrice : target.price;
+
+    const existingIndex = cartItems.findIndex((item) => item.id === target.id);
+    const updatedCart = [...cartItems];
+
+    if (existingIndex > -1) {
+      const nextQty = Math.min(updatedCart[existingIndex].quantity + qty, Math.max(target.stock, 1));
+      updatedCart[existingIndex] = {
+        ...updatedCart[existingIndex],
+        quantity: nextQty,
+      };
+    } else {
+      updatedCart.push({
+        id: target.id,
+        name: displayName,
+        price: itemPrice,
+        image: target.images?.[0]?.url || "/ring_gold.png",
+        quantity: qty,
+      });
+    }
+
+    saveCart(updatedCart);
+    setIsCartOpen(true);
+
+    trackEvent("AddToCart", {
+      content_ids: [target.sku || target.id],
+      content_name: displayName,
+      content_type: "product",
+      value: itemPrice * qty,
+      currency: "BRL",
+    });
+  };
+
+  const handleAddMainProduct = () => {
+    const selectedLabels = Object.values(selectedVariants)
+      .map((id) => product.variants?.find((v) => v.id === id)?.value)
+      .filter(Boolean)
+      .join(" / ");
+    addProductToCart(product, quantity, selectedLabels || undefined);
+  };
+
+  const handleUpdateCartQuantity = (id: string, qty: number) => {
+    const updated = cartItems.map((item) =>
+      item.id === id ? { ...item, quantity: Math.max(1, qty) } : item
+    );
+    saveCart(updated);
+  };
+
+  const handleRemoveCartItem = (id: string) => {
+    saveCart(cartItems.filter((item) => item.id !== id));
+  };
+
+  const handleOpenCheckout = (
+    shippingPrice: number,
+    shippingName: string,
+    couponCode: string,
+    discountAmount: number
+  ) => {
+    setCheckoutShippingPrice(shippingPrice);
+    setCheckoutShippingName(shippingName);
+    setCheckoutCouponCode(couponCode);
+    setCheckoutDiscountAmount(discountAmount);
+    setIsCartOpen(false);
+    setIsCheckoutOpen(true);
+
+    trackEvent("InitiateCheckout", {
+      content_ids: cartItems.map((i) => i.id),
+      num_items: cartItems.reduce((sum, i) => sum + i.quantity, 0),
+      value: cartItems.reduce((sum, i) => sum + i.price * i.quantity, 0) - discountAmount,
+      currency: "BRL",
+    });
+  };
+
+  const handleCheckoutSuccess = () => {
+    saveCart([]);
+    setIsCheckoutOpen(false);
+  };
+
+  // Link de WhatsApp contextual
+  const rawPhone = (siteSettings.contact_phone || "11999999999").replace(/\D/g, "");
+  const whatsappNumber = rawPhone.startsWith("55") ? rawPhone : `55${rawPhone}`;
+  const productUrl =
+    typeof window !== "undefined"
+      ? window.location.href
+      : `https://${siteSettings.domain || "femmijoias.com.br"}${getProductPath(product)}`;
+  const whatsappText = encodeURIComponent(
+    `Olá! Vi a peça *${product.name}* (SKU: ${product.sku}) no site da FEMMI Joias e gostaria de tirar uma dúvida: ${productUrl}`
+  );
+  const whatsappHref = `https://wa.me/${whatsappNumber}?text=${whatsappText}`;
+
+  const handleShare = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: `${product.name} | FEMMI Joias`,
+          text: `Olha essa semijoia da FEMMI: ${product.name}`,
+          url: window.location.href,
+        });
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 2500);
+      }
+    } catch {
+      // usuário cancelou compartilhamento
+    }
+  };
+
+  const cartCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);
+
+  // Produtos sugeridos para o Cross-sell dentro da sacola
+  const crossSellProducts = relatedProducts.map((rp) => ({
+    id: rp.id,
+    name: rp.name,
+    price: rp.price,
+    image: rp.images?.[0]?.url || "/ring_gold.png",
+    sku: rp.sku,
+  }));
+
+  return (
+    <div className="min-h-screen bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100">
+      {/* Top Bar de Frete Grátis e Cupom */}
+      <div className="bg-stone-950 text-stone-100 text-[11px] py-2 px-4 text-center tracking-wide">
+        <span>
+          Frete grátis acima de{" "}
+          <strong className="text-brand-gold">
+            R$ {freeShippingMin.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+          </strong>{" "}
+          • <strong>{PIX_DISCOUNT_PERCENT}% OFF no PIX</strong> • Até {MAX_INSTALLMENTS}x sem juros
+        </span>
+      </div>
+
+      {/* Header compacto */}
+      <header className="sticky top-0 z-40 border-b border-stone-200/70 dark:border-stone-800/70 bg-stone-50/90 dark:bg-stone-950/90 backdrop-blur-md">
+        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-xs font-medium text-stone-600 hover:text-brand-gold dark:text-stone-300 transition-colors"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span className="hidden sm:inline">Voltar à Vitrine</span>
+          </Link>
+
+          <Link
+            href="/"
+            className="font-serif text-2xl font-semibold tracking-[0.25em] text-stone-950 dark:text-white"
+          >
+            FEMMI
+          </Link>
+
+          <button
+            onClick={() => setIsCartOpen(true)}
+            className="relative inline-flex items-center gap-2 rounded-full border border-stone-200 dark:border-stone-800 px-3.5 py-2 text-xs font-semibold hover:border-brand-gold transition-colors cursor-pointer"
+            aria-label="Abrir sacola"
+          >
+            <ShoppingBag className="h-4 w-4 text-brand-gold" />
+            <span className="hidden sm:inline">Sacola</span>
+            {cartCount > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-gold px-1 text-[10px] font-bold text-white">
+                {cartCount}
+              </span>
+            )}
+          </button>
+        </div>
+      </header>
+
+      {/* Conteúdo Principal */}
+      <main className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+        {/* Breadcrumb */}
+        <nav className="mb-6 flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
+          <Link href="/" className="hover:text-brand-gold transition-colors">
+            Início
+          </Link>
+          <span>/</span>
+          <Link href="/#destaques" className="hover:text-brand-gold transition-colors">
+            {product.category?.name || "Semijoias"}
+          </Link>
+          <span>/</span>
+          <span className="text-stone-800 dark:text-stone-200 font-medium truncate">
+            {product.name}
+          </span>
+        </nav>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+          {/* Coluna Esquerda: Galeria */}
+          <div className="lg:col-span-7 flex flex-col gap-4">
+            <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeImageIndex}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.25 }}
+                  onClick={() => setIsLightboxOpen(true)}
+                  className="relative w-full h-full cursor-zoom-in"
+                >
+                  <Image
+                    src={images[activeImageIndex].url}
+                    alt={product.name}
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 58vw"
+                    className="object-cover object-center"
+                  />
+                </motion.div>
+              </AnimatePresence>
+
+              {/* Badges de urgência / novidade */}
+              <div className="absolute top-4 left-4 flex flex-col gap-2 z-10">
+                {product.isNew && (
+                  <span className="px-3 py-1 rounded-full bg-stone-950/85 text-white text-[10px] font-semibold uppercase tracking-widest backdrop-blur-sm">
+                    Novidade
+                  </span>
+                )}
+                {product.stock > 0 && product.stock <= 2 && (
+                  <span className="px-3 py-1 rounded-full bg-amber-600 text-white text-[10px] font-bold uppercase tracking-wider">
+                    Últimas {product.stock} unidades
+                  </span>
+                )}
+                {product.stock <= 0 && (
+                  <span className="px-3 py-1 rounded-full bg-red-600 text-white text-[10px] font-bold uppercase tracking-wider">
+                    Esgotado
+                  </span>
+                )}
+              </div>
+
+              {/* Botão Compartilhar */}
+              <button
+                onClick={handleShare}
+                className="absolute top-4 right-4 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/90 dark:bg-stone-900/90 px-3 py-2 text-xs font-medium text-stone-700 dark:text-stone-200 shadow-sm hover:text-brand-gold transition-colors cursor-pointer"
+                title="Compartilhar link da peça"
+              >
+                {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Share2 className="h-3.5 w-3.5" />}
+                <span className="hidden sm:inline">{copiedLink ? "Link copiado!" : "Compartilhar"}</span>
+              </button>
+
+              {images.length > 1 && (
+                <>
+                  <button
+                    onClick={() =>
+                      setActiveImageIndex((prev) => (prev - 1 + images.length) % images.length)
+                    }
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-10 rounded-full bg-white/85 dark:bg-stone-900/85 p-2 shadow hover:text-brand-gold transition-colors cursor-pointer"
+                    aria-label="Foto anterior"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    onClick={() => setActiveImageIndex((prev) => (prev + 1) % images.length)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-10 rounded-full bg-white/85 dark:bg-stone-900/85 p-2 shadow hover:text-brand-gold transition-colors cursor-pointer"
+                    aria-label="Próxima foto"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Miniaturas */}
+            {images.length > 1 && (
+              <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
+                {images.map((img, idx) => (
+                  <button
+                    key={img.id}
+                    onClick={() => setActiveImageIndex(idx)}
+                    className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                      activeImageIndex === idx
+                        ? "border-brand-gold shadow-sm"
+                        : "border-transparent opacity-70 hover:opacity-100"
+                    }`}
+                  >
+                    <Image src={img.url} alt={`${product.name} ${idx + 1}`} fill className="object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Coluna Direita: Compra e CRO */}
+          <div className="lg:col-span-5 flex flex-col">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-widest text-brand-gold">
+                {product.category?.name || "Semijoias"}
+              </span>
+              <span className="text-[11px] text-stone-400 font-mono">SKU: {product.sku}</span>
+            </div>
+
+            <h1 className="mt-2 font-serif text-3xl sm:text-4xl font-light text-stone-950 dark:text-white tracking-tight">
+              {product.name}
+            </h1>
+
+            {/* Bloco de Preço + PIX em destaque */}
+            <div className="mt-5 rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900/50 p-5">
+              <div className="flex items-baseline gap-3 flex-wrap">
+                <span className="text-3xl font-bold text-stone-950 dark:text-white">
+                  R$ {pixPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                  {PIX_DISCOUNT_PERCENT}% OFF no PIX
+                </span>
+              </div>
+
+              <p className="mt-2 text-xs text-stone-500 dark:text-stone-400">
+                ou{" "}
+                <strong className="text-stone-800 dark:text-stone-200">
+                  R$ {finalPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                </strong>{" "}
+                em até{" "}
+                <strong className="text-stone-800 dark:text-stone-200">
+                  {MAX_INSTALLMENTS}x de R${" "}
+                  {installmentPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                </strong>{" "}
+                sem juros no cartão
+              </p>
+
+              {finalPrice >= freeShippingMin && (
+                <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  <Truck className="h-4 w-4" />
+                  Esta peça já garante Frete Grátis!
+                </div>
+              )}
+            </div>
+
+            {/* Variantes (se existirem) */}
+            {Object.keys(variantGroups).length > 0 && (
+              <div className="mt-6 space-y-4">
+                {Object.entries(variantGroups).map(([groupName, options]) => (
+                  <div key={groupName}>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-stone-700 dark:text-stone-300">
+                        {groupName}
+                      </span>
+                      {(groupName.toLowerCase().includes("tamanho") ||
+                        groupName.toLowerCase().includes("comprimento")) && (
+                        <button
+                          type="button"
+                          onClick={() => setShowSizeGuide((prev) => !prev)}
+                          className="inline-flex items-center gap-1 text-xs text-brand-gold hover:underline cursor-pointer"
+                        >
+                          <Ruler className="h-3.5 w-3.5" />
+                          Guia de Medidas
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {options.map((opt) => {
+                        const isSelected = selectedVariants[groupName] === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() =>
+                              setSelectedVariants((prev) => ({
+                                ...prev,
+                                [groupName]: opt.id,
+                              }))
+                            }
+                            className={`px-4 py-2 rounded-md text-xs font-semibold border transition-all cursor-pointer ${
+                              isSelected
+                                ? "border-brand-gold bg-brand-gold/10 text-brand-gold"
+                                : "border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-stone-500"
+                            }`}
+                          >
+                            {opt.value}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Quantidade + Botão Principal de Compra */}
+            <div className="mt-6 flex flex-col sm:flex-row gap-3">
+              <div className="flex items-center justify-between border border-stone-300 dark:border-stone-700 rounded-md px-2 h-12 sm:w-32 bg-white dark:bg-stone-900">
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  className="px-2 text-lg text-stone-500 hover:text-stone-900 dark:hover:text-white cursor-pointer"
+                  aria-label="Diminuir quantidade"
+                >
+                  −
+                </button>
+                <span className="text-sm font-semibold">{quantity}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setQuantity((q) => Math.min(Math.max(product.stock, 1), q + 1))
+                  }
+                  className="px-2 text-lg text-stone-500 hover:text-stone-900 dark:hover:text-white cursor-pointer"
+                  aria-label="Aumentar quantidade"
+                >
+                  +
+                </button>
+              </div>
+
+              <button
+                type="button"
+                disabled={product.stock <= 0}
+                onClick={handleAddMainProduct}
+                className="flex-1 h-12 rounded-md bg-stone-950 text-white dark:bg-white dark:text-stone-950 text-xs font-bold uppercase tracking-widest hover:bg-brand-gold dark:hover:bg-brand-gold dark:hover:text-white transition-all inline-flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-sm"
+              >
+                <ShoppingBag className="h-4 w-4" />
+                {product.stock <= 0 ? "PEÇA ESGOTADA" : "GARANTIR ESTA PEÇA"}
+              </button>
+            </div>
+
+            {/* Botão WhatsApp Contextual */}
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 h-11 w-full rounded-md border border-emerald-600/40 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 text-xs font-semibold hover:bg-emerald-600 hover:text-white transition-colors inline-flex items-center justify-center gap-2"
+            >
+              <MessageCircle className="h-4 w-4" />
+              Tirar dúvida ou comprar pelo WhatsApp
+            </a>
+
+            {/* Descrição */}
+            <div className="mt-6 pt-6 border-t border-stone-200 dark:border-stone-800">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-900 dark:text-white mb-2">
+                Sobre a Peça
+              </h2>
+              <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">
+                {product.description}
+              </p>
+            </div>
+
+            {/* Botão Guia de Medidas (sempre acessível) */}
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={() => setShowSizeGuide((prev) => !prev)}
+                className="w-full flex items-center justify-between rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/40 px-4 py-3 text-xs font-semibold text-stone-800 dark:text-stone-200 hover:border-brand-gold transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Ruler className="h-4 w-4 text-brand-gold" />
+                  Guia de Medidas (Anéis e Correntes)
+                </span>
+                <span>{showSizeGuide ? "Ocultar" : "Ver tabela"}</span>
+              </button>
+
+              <AnimatePresence>
+                {showSizeGuide && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="mt-2 rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 text-xs space-y-4">
+                      <div>
+                        <h3 className="font-bold text-stone-900 dark:text-white mb-2">
+                          Aros de Anéis (circunferência do dedo)
+                        </h3>
+                        <div className="grid grid-cols-3 gap-2">
+                          {RING_SIZES.map((s) => (
+                            <div
+                              key={s.aro}
+                              className="rounded bg-stone-50 dark:bg-stone-950 p-2 text-center border border-stone-200/60 dark:border-stone-800"
+                            >
+                              <div className="font-bold text-brand-gold">Aro {s.aro}</div>
+                              <div className="text-[11px] text-stone-500">{s.circunferencia}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-stone-900 dark:text-white mb-2">
+                          Comprimentos de Correntes
+                        </h3>
+                        <ul className="space-y-1.5 text-stone-600 dark:text-stone-400">
+                          {NECKLACE_LENGTHS.map((n) => (
+                            <li key={n.tamanho}>
+                              <strong className="text-stone-900 dark:text-stone-200">
+                                {n.tamanho}:
+                              </strong>{" "}
+                              {n.caimento}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Selos de Confiança */}
+            <div className="mt-6 grid grid-cols-2 gap-3 text-xs">
+              <div className="flex items-start gap-2.5 rounded-lg bg-white dark:bg-stone-900/40 p-3 border border-stone-200/60 dark:border-stone-800">
+                <ShieldCheck className="h-4 w-4 text-brand-gold shrink-0 mt-0.5" />
+                <div>
+                  <strong className="block text-stone-900 dark:text-white">1 Ano de Garantia</strong>
+                  <span className="text-[11px] text-stone-500">Banho Ouro 18k / Ródio</span>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5 rounded-lg bg-white dark:bg-stone-900/40 p-3 border border-stone-200/60 dark:border-stone-800">
+                <Sparkles className="h-4 w-4 text-brand-gold shrink-0 mt-0.5" />
+                <div>
+                  <strong className="block text-stone-900 dark:text-white">Hipoalergênica</strong>
+                  <span className="text-[11px] text-stone-500">100% livre de níquel</span>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5 rounded-lg bg-white dark:bg-stone-900/40 p-3 border border-stone-200/60 dark:border-stone-800">
+                <RefreshCw className="h-4 w-4 text-brand-gold shrink-0 mt-0.5" />
+                <div>
+                  <strong className="block text-stone-900 dark:text-white">1ª Troca Grátis</strong>
+                  <span className="text-[11px] text-stone-500">Até 7 dias após entrega</span>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5 rounded-lg bg-white dark:bg-stone-900/40 p-3 border border-stone-200/60 dark:border-stone-800">
+                <Gift className="h-4 w-4 text-brand-gold shrink-0 mt-0.5" />
+                <div>
+                  <strong className="block text-stone-900 dark:text-white">Estojo de Veludo</strong>
+                  <span className="text-[11px] text-stone-500">Pronta para presentear</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Avaliações de Clientes (Prova Social / UGC) */}
+        <ProductReviews productId={product.id} productName={product.name} />
+
+        {/* Cross-sell: Combine com esta peça (Monte seu Mix) */}
+        {relatedProducts.length > 0 && (
+          <section className="mt-20 pt-12 border-t border-stone-200 dark:border-stone-800">
+            <div className="flex items-end justify-between mb-8">
+              <div>
+                <span className="text-xs font-semibold uppercase tracking-widest text-brand-gold">
+                  Curadoria de Mix
+                </span>
+                <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-light text-stone-950 dark:text-white">
+                  Combine com esta peça
+                </h2>
+              </div>
+              <Link
+                href="/#destaques"
+                className="text-xs font-semibold text-brand-gold hover:underline"
+              >
+                Ver todo o acervo
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              {relatedProducts.map((rel) => (
+                <div
+                  key={rel.id}
+                  className="group flex flex-col rounded-lg bg-white dark:bg-stone-900/40 border border-stone-200/60 dark:border-stone-800 overflow-hidden"
+                >
+                  <Link
+                    href={getProductPath(rel)}
+                    className="relative aspect-square w-full bg-stone-100 overflow-hidden block"
+                  >
+                    <Image
+                      src={rel.images?.[0]?.url || "/ring_gold.png"}
+                      alt={rel.name}
+                      fill
+                      sizes="(max-width: 1024px) 50vw, 25vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </Link>
+                  <div className="p-4 flex flex-1 flex-col justify-between">
+                    <div>
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-gold">
+                        {rel.category?.name || "Semijoias"}
+                      </span>
+                      <Link
+                        href={getProductPath(rel)}
+                        className="mt-1 block font-serif text-sm font-semibold text-stone-950 dark:text-white hover:text-brand-gold line-clamp-1"
+                      >
+                        {rel.name}
+                      </Link>
+                      <div className="mt-2">
+                        <span className="text-sm font-bold text-stone-950 dark:text-white">
+                          R$ {getPixPrice(rel.price).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                        </span>
+                        <span className="ml-1.5 text-[10px] text-emerald-600 font-semibold">
+                          no PIX
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => addProductToCart(rel, 1)}
+                      className="mt-3 w-full h-9 rounded-sm bg-stone-950 text-white dark:bg-stone-200 dark:text-stone-950 text-[11px] font-bold uppercase tracking-wider hover:bg-brand-gold dark:hover:bg-brand-gold dark:hover:text-white transition-colors cursor-pointer"
+                    >
+                      + Adicionar ao Mix
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* Lightbox Zoom */}
+      <AnimatePresence>
+        {isLightboxOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setIsLightboxOpen(false)}
+            className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+          >
+            <button
+              onClick={() => setIsLightboxOpen(false)}
+              className="absolute top-6 right-6 rounded-full bg-white/10 p-2 text-white hover:bg-white/20 cursor-pointer"
+              aria-label="Fechar zoom"
+            >
+              <X className="h-6 w-6" />
+            </button>
+            <div className="relative w-full max-w-3xl aspect-square">
+              <Image
+                src={images[activeImageIndex].url}
+                alt={product.name}
+                fill
+                className="object-contain"
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Sacola Lateral + Checkout integrados */}
+      <CartDrawer
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        items={cartItems}
+        onUpdateQuantity={handleUpdateCartQuantity}
+        onRemoveItem={handleRemoveCartItem}
+        onCheckout={handleOpenCheckout}
+        freeShippingMin={freeShippingMin}
+        crossSellProducts={crossSellProducts}
+        onQuickAdd={(p) => {
+          const target = relatedProducts.find((r) => r.id === p.id);
+          if (target) addProductToCart(target, 1);
+        }}
+      />
+
+      <CheckoutModal
+        isOpen={isCheckoutOpen}
+        onClose={() => setIsCheckoutOpen(false)}
+        items={cartItems}
+        shippingPrice={checkoutShippingPrice}
+        shippingName={checkoutShippingName}
+        couponCode={checkoutCouponCode}
+        discountAmount={checkoutDiscountAmount}
+        onSuccess={handleCheckoutSuccess}
+        pixKey={siteSettings.pix_key}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,40 @@
+export const PIX_DISCOUNT_PERCENT = 5;
+export const MAX_INSTALLMENTS = 6;
+export const DEFAULT_FREE_SHIPPING_MIN = 350;
+
+export interface ProductDetailData {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  stock: number;
+  sku: string;
+  isFeatured: boolean;
+  isNew: boolean;
+  weightGrams?: number;
+  heightCm?: number;
+  widthCm?: number;
+  lengthCm?: number;
+  category: {
+    id: string;
+    name: string;
+    slug: string;
+  };
+  images: { id: string; url: string }[];
+  variants: {
+    id: string;
+    name: string;
+    value: string;
+    stockAdjustment: number;
+    priceAdjustment: number;
+  }[];
+}
+
+export function getPixPrice(price: number): number {
+  return Number((price * (1 - PIX_DISCOUNT_PERCENT / 100)).toFixed(2));
+}
+
+export function getProductPath(product: { id: string; sku?: string | null }): string {
+  const identifier = product.sku?.trim() || product.id;
+  return `/produto/${encodeURIComponent(identifier)}`;
+}

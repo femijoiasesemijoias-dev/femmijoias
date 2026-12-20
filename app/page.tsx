@@ -1,0 +1,1017 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
+import { 
+  ShoppingBag, 
+  Heart, 
+  Search, 
+  Menu, 
+  X, 
+  Sparkles, 
+  ArrowRight, 
+  ShieldCheck, 
+  Truck, 
+  Gift,
+  Mail,
+  Loader2,
+  Eye,
+  ChevronLeft,
+  ChevronRight
+} from "lucide-react";
+
+// Componentes
+import CartDrawer from "@/components/CartDrawer";
+import WishlistModal from "@/components/WishlistModal";
+import SearchOverlay from "@/components/SearchOverlay";
+import CheckoutModal from "@/components/CheckoutModal";
+import FAQSection from "@/components/FAQSection";
+import InfoModals from "@/components/InfoModals";
+import ContactModal from "@/components/ContactModal";
+import QuickViewModal from "@/components/QuickViewModal";
+import InstagramFeed from "@/components/InstagramFeed";
+
+interface ProductImage {
+  id: string;
+  url: string;
+}
+
+interface Category {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+interface DBProduct {
+  id: string;
+  name: string;
+  price: number;
+  description: string;
+  sku: string;
+  stock: number;
+  category: Category;
+  images: ProductImage[];
+}
+
+interface Banner {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  imageUrl: string;
+  linkUrl: string | null;
+  isActive: boolean;
+}
+
+const fallbackProducts = [
+  {
+    id: "1",
+    name: "Anel Solitário Éden",
+    price: 489.00,
+    category: { id: "c1", name: "Anéis", slug: "aneis" },
+    images: [{ id: "img1", url: "/ring_gold.png" }],
+    description: "Banhado em ouro 18k com acabamento polido e cravação artesanal de zircônias premium.",
+    stock: 10
+  },
+  {
+    id: "2",
+    name: "Colar Esmeralda Imperial",
+    price: 620.00,
+    category: { id: "c2", name: "Colares", slug: "colares" },
+    images: [{ id: "img2", url: "/necklace_emerald.png" }],
+    description: "Pingente gota lapidado em esmeralda sintética com corrente veneziana fina banhada a ouro.",
+    stock: 10
+  },
+  {
+    id: "3",
+    name: "Brincos Pérola Celeste",
+    price: 389.00,
+    category: { id: "c3", name: "Brincos", slug: "brincos" },
+    images: [{ id: "img3", url: "/earrings_pearl.png" }],
+    description: "Pérolas barrocas naturais selecionadas com pinos e sustentação em ouro 18k.",
+    stock: 10
+  },
+  {
+    id: "4",
+    name: "Pulseira Elo Íris",
+    price: 310.00,
+    category: { id: "c4", name: "Pulseiras", slug: "pulseiras" },
+    images: [{ id: "img4", url: "/bracelet_minimal.png" }],
+    description: "Corrente minimalista texturizada com pingentes flutuantes banhados a ouro.",
+    stock: 10
+  }
+];
+
+const fallbackBanners: Banner[] = [
+  {
+    id: "fb1",
+    title: "A essência do luxo eterno",
+    subtitle: "Peças autorais banhadas a ouro 18k e ródio nobre, desenhadas para mulheres que buscam sofisticação discreta e brilho inconfundível.",
+    imageUrl: "/hero_jewelry.png",
+    linkUrl: "#destaques",
+    isActive: true
+  },
+  {
+    id: "fb2",
+    title: "Coleção Anéis Éden",
+    subtitle: "Design autoral e brilho singular. Peças majestosas com cravação artesanal de gemas premium.",
+    imageUrl: "/ring_gold.png",
+    linkUrl: "#destaques",
+    isActive: true
+  },
+  {
+    id: "fb3",
+    title: "Colar Esmeralda Imperial",
+    subtitle: "Lapidação clássica e sofisticação nobre. Pingente gota lapidado em esmeralda para iluminar seu olhar.",
+    imageUrl: "/necklace_emerald.png",
+    linkUrl: "#destaques",
+    isActive: true
+  },
+  {
+    id: "fb4",
+    title: "Brincos Pérola Celeste",
+    subtitle: "Pérolas barrocas naturais selecionadas minuciosamente, combinadas com ouro nobre e brilho atemporal.",
+    imageUrl: "/earrings_pearl.png",
+    linkUrl: "#destaques",
+    isActive: true
+  }
+];
+
+export default function Home() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  
+  // Banco de dados states
+  const [products, setProducts] = useState<DBProduct[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loadingDB, setLoadingDB] = useState(true);
+
+  // Banners Gerenciáveis
+  const [banners, setBanners] = useState<Banner[]>([]);
+  const [loadingBanners, setLoadingBanners] = useState(true);
+  const [currentSlide, setCurrentSlide] = useState(0);
+
+  // Modais de Ação states
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isWishlistOpen, setIsWishlistOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isContactOpen, setIsContactOpen] = useState(false);
+  const [infoModalType, setInfoModalType] = useState<"shipping" | "returns" | null>(null);
+  
+  // Quick View states
+  const [selectedProduct, setSelectedProduct] = useState<DBProduct | null>(null);
+  const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+
+  // Checkout states
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [checkoutShippingPrice, setCheckoutShippingPrice] = useState(0);
+  const [checkoutShippingName, setCheckoutShippingName] = useState("Sem Envio");
+  const [checkoutCouponCode, setCheckoutCouponCode] = useState("");
+  const [checkoutDiscountAmount, setCheckoutDiscountAmount] = useState(0);
+
+  // Carrinho de Compras real
+  const [cartItems, setCartItems] = useState<any[]>([]);
+
+  // Site Settings dinâmicas do banco
+  const [siteSettings, setSiteSettings] = useState<Record<string, string>>({
+    domain: "femmijoias.com.br",
+    instagram: "@femmijoias.oficial",
+    pix_key: "contato@femmijoias.com.br",
+    active_coupon: "BEMVINDA10",
+    coupon_discount: "10",
+    free_shipping_min: "350",
+    contact_email: "contato@femmijoias.com.br",
+    contact_phone: "(11) 99999-9999",
+    badge1_title: "Frete Segurado Express",
+    badge1_desc: "Entrega rápida com seguro total para todo o Brasil",
+    badge2_title: "Garantia FEMMI Premium",
+    badge2_desc: "1 ano de garantia com certificado de autenticidade",
+    badge3_title: "Embalagem Luxo inclusa",
+    badge3_desc: "Suas peças envoltas em estojos de veludo italiano",
+    footer_copyright: "© 2026 Femmijoias Premium. Todos os direitos reservados | femmijoias.com.br"
+  });
+
+  // Favoritos
+  const [wishlist, setWishlist] = useState<string[]>([]);
+
+  // Newsletter lead
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [newsletterStatus, setNewsletterStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [newsletterMessage, setNewsletterMessage] = useState("");
+
+  // Carrega produtos, banners e configurações públicas em 1 requisição (sem depender de /api/admin)
+  const loadStorefrontData = async () => {
+    setLoadingDB(true);
+    setLoadingBanners(true);
+    try {
+      const response = await fetch("/api/storefront");
+      if (response.ok) {
+        const data = await response.json();
+
+        if (Array.isArray(data.products) && data.products.length > 0) {
+          setProducts(data.products);
+          const uniqueCatsMap: Record<string, Category> = {};
+          data.products.forEach((p: DBProduct) => {
+            if (p.category) {
+              uniqueCatsMap[p.category.id] = p.category;
+            }
+          });
+          setCategories(Object.values(uniqueCatsMap));
+        } else {
+          setProducts(fallbackProducts as any);
+          const uniqueCatsMap: Record<string, Category> = {};
+          fallbackProducts.forEach((p) => {
+            uniqueCatsMap[p.category.id] = p.category;
+          });
+          setCategories(Object.values(uniqueCatsMap));
+        }
+
+        if (Array.isArray(data.banners) && data.banners.length > 0) {
+          setBanners(data.banners);
+        } else {
+          setBanners(fallbackBanners);
+        }
+
+        if (data.settings) {
+          setSiteSettings((prev) => ({ ...prev, ...data.settings }));
+        }
+      } else {
+        setProducts(fallbackProducts as any);
+        setBanners(fallbackBanners);
+      }
+    } catch (err) {
+      console.warn("Erro ao carregar vitrine, usando catálogo de contingência:", err);
+      setProducts(fallbackProducts as any);
+      setBanners(fallbackBanners);
+      const uniqueCatsMap: Record<string, Category> = {};
+      fallbackProducts.forEach((p) => {
+        uniqueCatsMap[p.category.id] = p.category;
+      });
+      setCategories(Object.values(uniqueCatsMap));
+    } finally {
+      setLoadingDB(false);
+      setLoadingBanners(false);
+    }
+  };
+
+  useEffect(() => {
+    loadStorefrontData();
+    
+    const localCart = localStorage.getItem("femmi_cart");
+    if (localCart) {
+      try {
+        setCartItems(JSON.parse(localCart));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, []);
+
+  // Controla rotação automática dos Banners do Hero
+  const activeBanners = banners;
+
+  useEffect(() => {
+    if (activeBanners.length <= 1) return;
+    const timer = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % activeBanners.length);
+    }, 5000); // 5 segundos por slide
+    return () => clearInterval(timer);
+  }, [activeBanners]);
+
+  const handleNextSlide = () => {
+    setCurrentSlide((prev) => (prev + 1) % activeBanners.length);
+  };
+
+  const handlePrevSlide = () => {
+    setCurrentSlide((prev) => (prev - 1 + activeBanners.length) % activeBanners.length);
+  };
+
+  // Salva o carrinho no localStorage sempre que mudar
+  const saveCart = (items: any[]) => {
+    setCartItems(items);
+    localStorage.setItem("femmi_cart", JSON.stringify(items));
+  };
+
+  // Funções de Carrinho
+  const handleAddToCart = (productId: string, quantity: number = 1) => {
+    const product = products.find(p => p.id === productId);
+    if (!product) return;
+
+    const existingIndex = cartItems.findIndex(item => item.id === productId);
+    let updatedCart = [...cartItems];
+
+    if (existingIndex > -1) {
+      if (updatedCart[existingIndex].quantity + quantity > product.stock) {
+        alert(`Desculpe, limite de estoque atingido para esta peça (${product.stock} un. disponíveis).`);
+        return;
+      }
+      updatedCart[existingIndex].quantity += quantity;
+    } else {
+      if (quantity > product.stock) {
+        alert(`Desculpe, limite de estoque atingido para esta peça (${product.stock} un. disponíveis).`);
+        return;
+      }
+      updatedCart.push({
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        image: product.images?.[0]?.url || "/ring_gold.png",
+        quantity: quantity
+      });
+    }
+
+    saveCart(updatedCart);
+    setIsCartOpen(true); // Abre gaveta lateral
+
+    // Dispara evento proativo para o Chatbot
+    const event = new CustomEvent("product-added-to-cart", {
+      detail: { productName: product.name }
+    });
+    window.dispatchEvent(event);
+  };
+
+  const handleUpdateCartQuantity = (id: string, quantity: number) => {
+    const product = products.find(p => p.id === id);
+    const stockLimit = product ? product.stock : 10;
+
+    if (quantity > stockLimit) {
+      alert(`Quantidade selecionada excede o estoque disponível (${stockLimit} un. disponíveis).`);
+      return;
+    }
+
+    const updated = cartItems.map(item => {
+      if (item.id === id) {
+        return { ...item, quantity };
+      }
+      return item;
+    });
+    saveCart(updated);
+  };
+
+  const handleRemoveCartItem = (id: string) => {
+    const updated = cartItems.filter(item => item.id !== id);
+    saveCart(updated);
+  };
+
+  // Funções de Favoritos
+  const toggleWishlist = (id: string) => {
+    if (wishlist.includes(id)) {
+      setWishlist(wishlist.filter(item => item !== id));
+    } else {
+      setWishlist([...wishlist, id]);
+    }
+  };
+
+  // Abre o checkout
+  const handleOpenCheckout = (
+    shippingPrice: number,
+    selectedShippingName: string,
+    couponCode: string,
+    discountAmount: number
+  ) => {
+    setCheckoutShippingPrice(shippingPrice);
+    setCheckoutShippingName(selectedShippingName);
+    setCheckoutCouponCode(couponCode);
+    setCheckoutDiscountAmount(discountAmount);
+    
+    setIsCartOpen(false);
+    setIsCheckoutOpen(true);
+  };
+
+  const handleCheckoutSuccess = () => {
+    saveCart([]);
+    loadDatabaseData();
+  };
+
+  // Trata inscrição na Newsletter
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newsletterEmail.trim()) return;
+
+    setNewsletterStatus("loading");
+    setNewsletterMessage("");
+
+    try {
+      const response = await fetch("/api/newsletter", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email: newsletterEmail })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Não foi possível cadastrar seu e-mail.");
+      }
+
+      setNewsletterStatus("success");
+      setNewsletterMessage("E-mail cadastrado com sucesso! Bem-vinda ao clube exclusivo FEMMI.");
+      setNewsletterEmail("");
+    } catch (err: any) {
+      console.error(err);
+      setNewsletterStatus("error");
+      setNewsletterMessage(err.message || "Erro ao assinar a newsletter. Tente novamente.");
+    }
+  };
+
+  // Abre a visualização rápida do produto
+  const handleOpenQuickView = (product: DBProduct) => {
+    setSelectedProduct(product);
+    setIsQuickViewOpen(true);
+  };
+
+  // Filtra itens favoritados reais
+  const wishlistItems = products
+    .filter(p => wishlist.includes(p.id))
+    .map(p => ({
+      id: p.id,
+      name: p.name,
+      price: p.price,
+      image: p.images?.[0]?.url || "/ring_gold.png",
+      description: p.description
+    }));
+
+  // Filtra produtos para busca
+  const searchProducts = products.map(p => ({
+    id: p.id,
+    name: p.name,
+    price: p.price,
+    image: p.images?.[0]?.url || "/ring_gold.png",
+    category: p.category?.name || "Geral"
+  }));
+
+  const cartTotalCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+
+  return (
+    <div className="min-h-screen bg-stone-50 text-stone-900 selection:bg-brand-gold/30 dark:bg-stone-950 dark:text-stone-300">
+      
+      {/* Header */}
+      <header className="sticky top-0 z-40 w-full border-b border-stone-200/50 bg-stone-50/80 backdrop-blur-md dark:border-stone-800/50 dark:bg-stone-950/80">
+        <div className="mx-auto flex h-20 max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-8">
+          
+          {/* Menu Mobile Button */}
+          <button 
+            className="p-2 text-stone-600 hover:text-stone-900 md:hidden dark:text-stone-300 dark:hover:text-white"
+            onClick={() => setMobileMenuOpen(true)}
+            id="mobile-menu-btn"
+          >
+            <Menu className="h-6 w-6" />
+          </button>
+
+          {/* Logo */}
+          <div className="flex flex-1 justify-center md:justify-start">
+            <Link href="/" className="font-serif text-2xl font-semibold tracking-widest text-stone-950 dark:text-white">
+              FEMMI
+            </Link>
+          </div>
+
+          {/* Navigation Links Desktop */}
+          <nav className="hidden md:flex md:space-x-8">
+            <a href="#destaques" className="text-sm font-medium tracking-wide text-stone-600 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Coleções</a>
+            <a href="#destaques" className="text-sm font-medium tracking-wide text-stone-600 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Mais Vendidos</a>
+          </nav>
+
+          {/* Icons Action */}
+          <div className="flex flex-1 items-center justify-end space-x-4">
+            <button 
+              className="p-2 text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white cursor-pointer" 
+              id="search-btn"
+              onClick={() => setIsSearchOpen(true)}
+            >
+              <Search className="h-5 w-5" />
+            </button>
+            <button 
+              className="relative p-2 text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white cursor-pointer" 
+              id="wishlist-btn"
+              onClick={() => setIsWishlistOpen(true)}
+            >
+              <Heart className={`h-5 w-5 ${wishlist.length > 0 ? "fill-red-500 text-red-500" : ""}`} />
+              {wishlist.length > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+                  {wishlist.length}
+                </span>
+              )}
+            </button>
+            <button 
+              className="relative p-2 text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white cursor-pointer" 
+              id="cart-btn"
+              onClick={() => setIsCartOpen(true)}
+            >
+              <ShoppingBag className="h-5 w-5" />
+              {cartTotalCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand-gold text-[10px] font-bold text-white">
+                  {cartTotalCount}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Drawer Navigation */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 flex md:hidden" id="mobile-menu-drawer">
+          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
+          <div className="relative flex w-full max-w-xs flex-col bg-stone-50 py-4 pb-12 shadow-xl dark:bg-stone-900">
+            <div className="flex items-center justify-between px-4 pb-4 border-b border-stone-200 dark:border-stone-800">
+              <span className="font-serif text-xl font-bold tracking-widest text-stone-900 dark:text-white">FEMMI</span>
+              <button className="p-2 text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-white" onClick={() => setMobileMenuOpen(false)}>
+                <X className="h-6 w-6" />
+              </button>
+            </div>
+            <nav className="mt-4 flex flex-col space-y-4 px-4">
+              <a href="#destaques" className="text-base font-medium text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Coleções</a>
+              <a href="#destaques" className="text-base font-medium text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Mais Vendidos</a>
+            </nav>
+          </div>
+        </div>
+      )}
+
+      {/* Hero Section: Banner Hero Animado Rotativo */}
+      {activeBanners.length > 0 && (
+        <section className="relative overflow-hidden bg-stone-50 py-12 md:py-20 lg:py-24 border-b border-stone-200/40 dark:bg-stone-950 dark:border-stone-900">
+          <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8 relative h-[500px] md:h-[460px] flex items-center">
+            
+            <AnimatePresence mode="wait">
+              <motion.div 
+                key={currentSlide}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.8 }}
+              className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center w-full absolute inset-x-4 sm:inset-x-6 lg:inset-x-8"
+            >
+              {/* Texto do Slide */}
+              <div className="flex flex-col justify-center text-center lg:text-left pr-4">
+                <motion.span 
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.15 }}
+                  className="text-xs font-semibold tracking-widest uppercase text-brand-gold mb-3 flex items-center justify-center lg:justify-start gap-2"
+                >
+                  <Sparkles className="h-4 w-4" /> Prata 925 • Banho Ouro 18k • Ródio • Moissanite
+                </motion.span>
+                <motion.h1 
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.25 }}
+                  className="font-serif text-3xl font-light leading-tight tracking-tight text-stone-950 sm:text-4xl md:text-5xl dark:text-white"
+                >
+                  {activeBanners[currentSlide].title.split(" ").map((word, idx) => {
+                    const isLast = idx === activeBanners[currentSlide].title.split(" ").length - 1;
+                    const isSecondLast = idx === activeBanners[currentSlide].title.split(" ").length - 2;
+                    if (isLast || isSecondLast) {
+                      return <span key={idx} className="font-semibold italic text-brand-gold"> {word}</span>;
+                    }
+                    return <span key={idx}> {word}</span>;
+                  })}
+                </motion.h1>
+                <motion.p 
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.35 }}
+                  className="mt-6 max-w-lg mx-auto lg:mx-0 text-xs md:text-sm leading-relaxed text-stone-600 dark:text-stone-400"
+                >
+                  {activeBanners[currentSlide].subtitle}
+                </motion.p>
+                <motion.div 
+                  initial={{ opacity: 0, y: 25 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.45 }}
+                  className="mt-8 flex flex-col sm:flex-row justify-center lg:justify-start gap-4"
+                >
+                  <a 
+                    href={activeBanners[currentSlide].linkUrl || "#destaques"} 
+                    className="inline-flex h-12 items-center justify-center rounded-sm bg-stone-950 px-8 text-xs font-bold tracking-wider text-white transition-all hover:bg-brand-gold shadow-md hover:shadow-lg dark:bg-white dark:text-stone-950 dark:hover:bg-brand-gold dark:hover:text-white"
+                  >
+                    ADQUIRIR PEÇA EXCLUSIVA
+                  </a>
+                </motion.div>
+              </div>
+
+              {/* Imagem do Slide */}
+              <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+                <motion.div 
+                  initial={{ opacity: 0, scale: 0.97 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.6 }}
+                  className="aspect-[16/10] lg:aspect-[4/3] overflow-hidden rounded-xl bg-stone-200 shadow-2xl relative border border-stone-200/50 dark:border-stone-800/50"
+                >
+                  <Image 
+                    src={activeBanners[currentSlide].imageUrl}
+                    alt={activeBanners[currentSlide].title}
+                    fill
+                    className="object-cover object-center"
+                    priority
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent" />
+                </motion.div>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Seta Esquerda */}
+          {activeBanners.length > 1 && (
+            <>
+              <button 
+                onClick={handlePrevSlide}
+                className="absolute left-1 bottom-4 lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 p-2.5 rounded-full bg-white/90 border border-stone-200 text-stone-750 dark:bg-stone-900/90 dark:border-stone-800 dark:text-stone-300 shadow hover:bg-white hover:text-brand-gold transition-colors z-10 cursor-pointer"
+              >
+                <ChevronLeft className="h-4.5 w-4.5" />
+              </button>
+              {/* Seta Direita */}
+              <button 
+                onClick={handleNextSlide}
+                className="absolute right-1 bottom-4 lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 p-2.5 rounded-full bg-white/90 border border-stone-200 text-stone-750 dark:bg-stone-900/90 dark:border-stone-800 dark:text-stone-300 shadow hover:bg-white hover:text-brand-gold transition-colors z-10 cursor-pointer"
+              >
+                <ChevronRight className="h-4.5 w-4.5" />
+              </button>
+            </>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Trust Badges */}
+      <section className="bg-stone-100 py-10 dark:bg-stone-900/40 border-y border-stone-200/40 dark:border-stone-800/40">
+        <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-3 text-center">
+            <div className="flex flex-col items-center">
+              <div className="rounded-full bg-brand-gold/10 p-3 text-brand-gold mb-3">
+                <Truck className="h-6 w-6" />
+              </div>
+              <h3 className="text-sm font-semibold tracking-wide text-stone-900 dark:text-white uppercase">{siteSettings.badge1_title}</h3>
+              <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{siteSettings.badge1_desc}</p>
+            </div>
+            <div className="flex flex-col items-center">
+              <div className="rounded-full bg-brand-gold/10 p-3 text-brand-gold mb-3">
+                <ShieldCheck className="h-6 w-6" />
+              </div>
+              <h3 className="text-sm font-semibold tracking-wide text-stone-900 dark:text-white uppercase">{siteSettings.badge2_title}</h3>
+              <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{siteSettings.badge2_desc}</p>
+            </div>
+            <div className="flex flex-col items-center">
+              <div className="rounded-full bg-brand-gold/10 p-3 text-brand-gold mb-3">
+                <Gift className="h-6 w-6" />
+              </div>
+              <h3 className="text-sm font-semibold tracking-wide text-stone-900 dark:text-white uppercase">{siteSettings.badge3_title}</h3>
+              <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{siteSettings.badge3_desc}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Featured Products (Catálogo Ativo do Banco) */}
+      <section id="destaques" className="py-20">
+        <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-xl mx-auto mb-16">
+            <span className="text-xs font-semibold tracking-widest uppercase text-brand-gold mb-2 block">Seleção Especial</span>
+            <h2 className="font-serif text-3xl font-light text-stone-950 sm:text-4xl dark:text-white">
+              Mais Vendidos da <span className="font-semibold italic text-brand-gold">FEMMI</span>
+            </h2>
+            <p className="mt-4 text-sm text-stone-600 dark:text-stone-400">
+              Explore o requinte em cada detalhe de nossas peças mais desejadas. Projetadas para durabilidade e brilho singular.
+            </p>
+          </div>
+
+          {loadingDB ? (
+            <div className="flex flex-col items-center justify-center py-20 text-stone-400 space-y-2">
+              <Loader2 className="h-8 w-8 text-brand-gold animate-spin" />
+              <span className="text-xs font-medium">Carregando acervo de luxo...</span>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-y-10 gap-x-6 sm:grid-cols-2 lg:grid-cols-4">
+              {products.map((product, idx) => (
+                <motion.div 
+                  key={product.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: idx * 0.05 }}
+                  viewport={{ once: true }}
+                  className="group relative flex flex-col bg-white rounded-md overflow-hidden border border-stone-200/50 shadow-sm dark:bg-stone-900/20 dark:border-stone-800/50"
+                >
+                  {/* Product Image Wrapper */}
+                  <div className="aspect-square w-full bg-stone-100 overflow-hidden relative">
+                    <Image 
+                      src={product.images?.[0]?.url || "/ring_gold.png"}
+                      alt={product.name}
+                      fill
+                      className="object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                    />
+
+                    {/* Botão Hover Quick View */}
+                    <div 
+                      onClick={() => handleOpenQuickView(product)}
+                      className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer z-10"
+                    >
+                      <button className="bg-white/95 text-stone-950 font-semibold px-4 py-2 text-xs rounded-full inline-flex items-center gap-1.5 shadow transform translate-y-3 group-hover:translate-y-0 transition-all hover:bg-brand-gold hover:text-white">
+                        <Eye className="h-3.5 w-3.5" /> Visualizar Peça
+                      </button>
+                    </div>
+                    
+                    {/* Floating Wishlist Button */}
+                    <button 
+                      onClick={() => toggleWishlist(product.id)}
+                      className="absolute top-3 right-3 p-2 bg-white/80 dark:bg-stone-900/80 backdrop-blur-sm rounded-full shadow hover:bg-white dark:hover:bg-stone-850 text-stone-600 dark:text-stone-300 hover:text-red-500 transition-colors z-20"
+                    >
+                      <Heart className={`h-4.5 w-4.5 ${wishlist.includes(product.id) ? "fill-red-500 text-red-500" : ""}`} />
+                    </button>
+
+                    {/* Stock Alert Badge */}
+                    {product.stock <= 0 && (
+                      <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-red-650 text-white font-bold text-[9px] uppercase tracking-wider rounded z-20">
+                        Esgotado
+                      </span>
+                    )}
+                    {product.stock > 0 && product.stock <= 2 && (
+                      <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-amber-600 text-white font-bold text-[9px] uppercase tracking-wider rounded z-20">
+                        Últimas peças
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Info */}
+                  <div className="flex flex-1 flex-col p-5">
+                    <span className="text-[10px] font-semibold tracking-wider text-brand-gold uppercase">{product.category?.name || "Joias"}</span>
+                    <Link
+                      href={`/produto/${encodeURIComponent(product.sku || product.id)}`}
+                      className="mt-1 font-serif text-base font-semibold text-stone-950 dark:text-white tracking-wide hover:text-brand-gold block"
+                    >
+                      {product.name}
+                    </Link>
+                    <p className="mt-2 text-xs text-stone-500 dark:text-stone-400 line-clamp-2">
+                      {product.description}
+                    </p>
+                    <div className="mt-4 flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-base font-bold text-stone-950 dark:text-white block">
+                          R$ {(product.price * 0.95).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                          <span className="ml-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">no PIX</span>
+                        </span>
+                        <span className="text-[10px] text-stone-400">
+                          ou R$ {product.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} em 6x
+                        </span>
+                      </div>
+                      <button 
+                        onClick={() => handleAddToCart(product.id, 1)}
+                        disabled={product.stock <= 0}
+                        className="inline-flex h-9 items-center justify-center rounded-sm bg-stone-950 px-4 text-xs font-medium tracking-wide text-white transition-colors hover:bg-brand-gold dark:bg-stone-200 dark:text-stone-950 dark:hover:bg-brand-gold dark:hover:text-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        {product.stock <= 0 ? "INDISPONÍVEL" : "GARANTIR PEÇA"}
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+
+
+      {/* Seção Exclusiva: Moissanite Sob Encomenda (Ticket Alto / WhatsApp VIP) */}
+      <section className="py-16 bg-stone-950 text-white border-y border-stone-800">
+        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col lg:flex-row items-center justify-between gap-8 rounded-2xl border border-brand-gold/30 bg-gradient-to-r from-stone-900 via-stone-950 to-stone-900 p-8 sm:p-12">
+            <div className="max-w-2xl text-center lg:text-left">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-brand-gold mb-3">
+                <Sparkles className="h-3.5 w-3.5" /> Atendimento Personalizado • Sob Encomenda
+              </span>
+              <h2 className="font-serif text-2xl sm:text-4xl font-light tracking-tight">
+                Joias em <span className="font-semibold italic text-brand-gold">Moissanite</span> &amp; Prata 925
+              </h2>
+              <p className="mt-4 text-xs sm:text-sm leading-relaxed text-stone-300">
+                Brilho superior, sofisticação eterna e curadoria exclusiva. Encomendamos sua peça em Moissanite sob medida com atendimento consultivo direto de Brasília para todo o Brasil.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+              <a
+                href={`https://wa.me/${((siteSettings.contact_phone || "11999999999").replace(/\D/g, "").startsWith("55") ? (siteSettings.contact_phone || "11999999999").replace(/\D/g, "") : "55" + (siteSettings.contact_phone || "11999999999").replace(/\D/g, ""))}?text=${encodeURIComponent("Olá! Gostaria de saber mais sobre as joias em Moissanite sob encomenda da FEMMI Joias.")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-12 items-center justify-center rounded-sm bg-brand-gold px-7 text-xs font-bold uppercase tracking-wider text-stone-950 hover:bg-white transition-colors"
+              >
+                Encomendar Moissanite no WhatsApp
+              </a>
+              <Link
+                href="/instagram"
+                className="inline-flex h-12 items-center justify-center rounded-sm border border-stone-700 px-6 text-xs font-semibold uppercase tracking-wider text-stone-200 hover:border-brand-gold hover:text-brand-gold transition-colors"
+              >
+                Compre os Looks
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Instagram Feed — posts reais via Graph API */}
+      <InstagramFeed instagramHandle={siteSettings.instagram} />
+
+      {/* Accordion FAQ Section */}
+      <FAQSection />
+
+      {/* Footer */}
+      <footer className="bg-stone-100 text-stone-600 dark:bg-stone-950 dark:text-stone-400 border-t border-stone-200/50 dark:border-stone-800/50 py-16">
+        <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
+            
+            {/* Logo e Resumo */}
+            <div>
+              <span className="font-serif text-2xl font-semibold tracking-widest text-stone-950 dark:text-white block mb-4">FEMMI</span>
+              <p className="text-xs leading-relaxed text-stone-500">
+                A marca das joias autorais criadas para eternizar seus melhores momentos. Beleza, sofisticação e a precisão da tecnologia a seu serviço.
+              </p>
+            </div>
+
+            {/* Categorias Dinâmicas */}
+            <div>
+              <h4 className="text-xs font-bold text-stone-950 dark:text-white uppercase tracking-wider mb-4">Categorias</h4>
+              <ul className="space-y-2 text-xs">
+                {categories.length > 0 ? (
+                  categories.map((cat) => (
+                    <li key={cat.id}>
+                      <a 
+                        href="#destaques" 
+                        onClick={() => {
+                          const searchBtn = document.getElementById("search-btn");
+                          if (searchBtn) searchBtn.click();
+                        }} 
+                        className="hover:text-brand-gold block py-0.5"
+                      >
+                        {cat.name}
+                      </a>
+                    </li>
+                  ))
+                ) : (
+                  <>
+                    <li><a href="#destaques" className="hover:text-brand-gold">Anéis</a></li>
+                    <li><a href="#destaques" className="hover:text-brand-gold">Colares</a></li>
+                    <li><a href="#destaques" className="hover:text-brand-gold">Brincos</a></li>
+                    <li><a href="#destaques" className="hover:text-brand-gold">Pulseiras</a></li>
+                  </>
+                )}
+              </ul>
+            </div>
+
+            {/* Atendimento / Links Modais */}
+            <div>
+              <h4 className="text-xs font-bold text-stone-950 dark:text-white uppercase tracking-wider mb-4">Atendimento</h4>
+              <ul className="space-y-2 text-xs">
+                <li>
+                  <button 
+                    onClick={() => setIsContactOpen(true)}
+                    className="hover:text-brand-gold cursor-pointer bg-transparent border-none p-0 text-left"
+                  >
+                    Fale Conosco
+                  </button>
+                </li>
+                <li>
+                  <button 
+                    onClick={() => setInfoModalType("shipping")}
+                    className="hover:text-brand-gold cursor-pointer bg-transparent border-none p-0 text-left"
+                  >
+                    Políticas de Envio
+                  </button>
+                </li>
+                <li>
+                  <button 
+                    onClick={() => setInfoModalType("returns")}
+                    className="hover:text-brand-gold cursor-pointer bg-transparent border-none p-0 text-left"
+                  >
+                    Trocas e Devoluções
+                  </button>
+                </li>
+                <li>
+                  <a href="#faq" className="hover:text-brand-gold block">
+                    Perguntas Frequentes
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Newsletter real */}
+            <div>
+              <h4 className="text-xs font-bold text-stone-950 dark:text-white uppercase tracking-wider mb-4">Newsletter</h4>
+              <p className="text-xs text-stone-500 mb-3">Receba nossas coleções e ofertas exclusivas em primeira mão.</p>
+              
+              <form onSubmit={handleNewsletterSubmit} className="space-y-2">
+                <div className="flex">
+                  <input 
+                    type="email" 
+                    required
+                    placeholder="Seu e-mail" 
+                    value={newsletterEmail}
+                    onChange={(e) => setNewsletterEmail(e.target.value)}
+                    className="flex-1 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-850 px-3 py-2 text-xs rounded-l-sm focus:outline-none focus:border-brand-gold dark:text-white"
+                  />
+                  <button 
+                    type="submit"
+                    disabled={newsletterStatus === "loading"}
+                    className="bg-stone-950 text-white dark:bg-stone-200 dark:text-stone-950 px-4 text-xs font-bold rounded-r-sm hover:bg-brand-gold dark:hover:bg-brand-gold dark:hover:text-white flex items-center justify-center disabled:opacity-50"
+                  >
+                    {newsletterStatus === "loading" ? "..." : "OK"}
+                  </button>
+                </div>
+                
+                {newsletterMessage && (
+                  <span className={`text-[10px] block leading-tight ${
+                    newsletterStatus === "success" ? "text-emerald-500 font-medium" : "text-red-500"
+                  }`}>
+                    {newsletterMessage}
+                  </span>
+                )}
+              </form>
+            </div>
+          </div>
+
+          <div className="border-t border-stone-200/50 dark:border-stone-800/50 pt-8 flex flex-col sm:flex-row justify-between items-center text-[10px] text-stone-500">
+            <span>{siteSettings.footer_copyright} | <a href={`https://${siteSettings.domain}`} target="_blank" rel="noopener noreferrer" className="hover:text-brand-gold">{siteSettings.domain}</a></span>
+            <div className="flex space-x-4 mt-4 sm:mt-0">
+              <button onClick={() => setInfoModalType("returns")} className="hover:text-brand-gold bg-transparent border-none p-0 text-left text-[10px]">Termos de Uso</button>
+              <button onClick={() => setInfoModalType("returns")} className="hover:text-brand-gold bg-transparent border-none p-0 text-left text-[10px]">Políticas de Privacidade</button>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      {/* Gaveta de Carrinho */}
+      <CartDrawer 
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        items={cartItems}
+        onUpdateQuantity={handleUpdateCartQuantity}
+        onRemoveItem={handleRemoveCartItem}
+        onCheckout={handleOpenCheckout}
+        freeShippingMin={Number(siteSettings.free_shipping_min) || 350}
+        crossSellProducts={products
+          .filter((p) => p.stock > 0)
+          .slice(0, 6)
+          .map((p) => ({
+            id: p.id,
+            name: p.name,
+            price: p.price,
+            image: p.images?.[0]?.url || "/ring_gold.png",
+            sku: p.sku,
+          }))}
+        onQuickAdd={(p) => handleAddToCart(p.id, 1)}
+      />
+
+      {/* Modal de Favoritos */}
+      <WishlistModal 
+        isOpen={isWishlistOpen}
+        onClose={() => setIsWishlistOpen(false)}
+        items={wishlistItems}
+        onRemove={toggleWishlist}
+        onAddToCart={(id) => handleAddToCart(id, 1)}
+      />
+
+      {/* Overlay de Busca */}
+      <SearchOverlay 
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        products={searchProducts}
+        onSelectProduct={(id) => {
+          handleAddToCart(id, 1);
+        }}
+      />
+
+      {/* Modal de Checkout Transparente */}
+      <CheckoutModal 
+        isOpen={isCheckoutOpen}
+        onClose={() => setIsCheckoutOpen(false)}
+        items={cartItems}
+        shippingPrice={checkoutShippingPrice}
+        shippingName={checkoutShippingName}
+        couponCode={checkoutCouponCode}
+        discountAmount={checkoutDiscountAmount}
+        onSuccess={handleCheckoutSuccess}
+        pixKey={siteSettings.pix_key}
+      />
+
+      {/* Modal de Fale Conosco */}
+      <ContactModal 
+        isOpen={isContactOpen}
+        onClose={() => setIsContactOpen(false)}
+      />
+
+      {/* Modais de Políticas */}
+      <InfoModals 
+        isOpen={infoModalType !== null}
+        onClose={() => setInfoModalType(null)}
+        type={infoModalType}
+      />
+
+      {/* Quick View Modal */}
+      <QuickViewModal 
+        isOpen={isQuickViewOpen}
+        onClose={() => setIsQuickViewOpen(false)}
+        product={selectedProduct}
+        onAddToCart={handleAddToCart}
+      />
+
+    </div>
+  );
+}
