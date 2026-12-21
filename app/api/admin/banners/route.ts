@@ -1,14 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
-export const config = {
-  api: {
-    bodyParser: {
-      sizeLimit: "15mb"
-    }
-  }
-};
-
 export async function GET() {
   try {
     const banners = await prisma.banner.findMany({
