@@ -380,7 +380,7 @@ export default function Home() {
 
   const handleCheckoutSuccess = () => {
     saveCart([]);
-    loadDatabaseData();
+    loadStorefrontData();
   };
 
   // Trata inscrição na Newsletter
