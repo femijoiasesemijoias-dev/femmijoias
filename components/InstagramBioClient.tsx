@@ -323,6 +323,17 @@ export default function InstagramBioClient({
           </div>
 
           {/* Grid Mobile-First de Alta Conversão */}
+          {filteredProducts.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-stone-300 dark:border-stone-800 bg-white/70 dark:bg-stone-900/40 p-10 text-center space-y-2">
+              <Sparkles className="h-6 w-6 text-brand-gold mx-auto" />
+              <p className="font-serif text-base text-stone-900 dark:text-white">
+                Nova coleção sendo preparada ✨
+              </p>
+              <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                Chame nossa equipe no WhatsApp acima para receber fotos das peças disponíveis hoje em Prata 925 e Banho Ouro 18k!
+              </p>
+            </div>
+          ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
             {filteredProducts.map((product, idx) => (
               <motion.div
@@ -395,6 +406,7 @@ export default function InstagramBioClient({
               </motion.div>
             ))}
           </div>
+          )}
         </section>
 
         {/* Posts recentes do Instagram (quando Graph API estiver configurada) */}

@@ -16,43 +16,8 @@ export interface RecommendedProductItem {
   image: string;
 }
 
-// ---------------------------------------------------------
-// Catálogo Estático de Contingência (Fallback se o Banco cair)
-// ---------------------------------------------------------
-const CONTINGENCY_PRODUCTS = [
-  {
-    id: "ring-eden",
-    name: "Anel Solitário Éden",
-    price: 489.00,
-    sku: "ring-eden",
-    description: "Banhado em ouro 18k com acabamento polido e cravação artesanal de zircônias premium.",
-    images: [{ url: "/ring_gold.png" }]
-  },
-  {
-    id: "necklace-emerald",
-    name: "Colar Esmeralda Imperial",
-    price: 620.00,
-    sku: "necklace-emerald",
-    description: "Pingente gota lapidado em esmeralda sintética com corrente veneziana fina banhada a ouro.",
-    images: [{ url: "/necklace_emerald.png" }]
-  },
-  {
-    id: "earrings-celeste",
-    name: "Brincos Pérola Celeste",
-    price: 389.00,
-    sku: "earrings-celeste",
-    description: "Pérolas barrocas naturais selecionadas com pinos e sustentação em ouro 18k.",
-    images: [{ url: "/earrings_pearl.png" }]
-  },
-  {
-    id: "bracelet-iris",
-    name: "Pulseira Elo Íris",
-    price: 310.00,
-    sku: "bracelet-iris",
-    description: "Corrente minimalista texturizada com pingentes flutuantes banhados a ouro.",
-    images: [{ url: "/bracelet_minimal.png" }]
-  }
-];
+// Sem produtos fictícios: a Consultora IA recomenda apenas peças reais cadastradas no banco.
+const CONTINGENCY_PRODUCTS: any[] = [];
 
 // ---------------------------------------------------------
 // Prompts dos Agentes
@@ -238,18 +203,20 @@ As peças devem ser devolvidas sem uso, na embalagem original e com o certificad
     }
 
     // TRANSIÇÃO SUAVE PARA VENDA (Assinatura do Agente de Atendimento)
-    const randomProduct = products[Math.floor(Math.random() * products.length)] || products[0];
-    const transition = `\n\nEspero ter esclarecido sua dúvida! Lembre-se de que temos frete grátis em pedidos acima de R$ 350 e você pode usar o cupom **BEMVINDA10** para 10% de desconto. 
-
-Será um prazer ajudar a encontrar a peça ideal. Que tal conferir o nosso maravilhoso **${randomProduct.name}**?`;
+    const randomProduct = products.length > 0 ? (products[Math.floor(Math.random() * products.length)] || products[0]) : null;
+    const transition = randomProduct
+      ? `\n\nEspero ter esclarecido sua dúvida! Lembre-se de que temos frete grátis em pedidos acima de R$ 350 e você pode usar o cupom **BEMVINDA10** para 10% de desconto. \n\nSerá um prazer ajudar a encontrar a peça ideal. Que tal conferir o nosso maravilhoso **${randomProduct.name}**?`
+      : `\n\nEspero ter esclarecido sua dúvida! Lembre-se de que temos 5% OFF no PIX, frete grátis acima de R$ 350 e o cupom **BEMVINDA10**. Posso ajudar com mais alguma informação?`;
 
     botText = answer + transition;
-    recommendedProduct = {
-      id: randomProduct.id,
-      name: randomProduct.name,
-      price: randomProduct.price,
-      image: randomProduct.images[0]?.url || "/ring_gold.png",
-    };
+    recommendedProduct = randomProduct
+      ? {
+          id: randomProduct.id,
+          name: randomProduct.name,
+          price: randomProduct.price,
+          image: randomProduct.images?.[0]?.url || "/ring_gold.png",
+        }
+      : undefined;
 
   } else {
     // ----------------- COMPORTAMENTO AGENTE DE VENDAS -----------------
@@ -258,12 +225,14 @@ Será um prazer ajudar a encontrar a peça ideal. Que tal conferir o nosso marav
       botText = `Trabalhamos com **Prata 925 legítima** e também com semijoias em **Ródio Branco** e **Ouro 18k**, todas hipoalergênicas e enviadas de Brasília para todo o Brasil. ✨
 
 Você prefere anel, colar, brinco ou pulseira? Lembre-se de que temos **5% OFF no PIX** e o cupom **BEMVINDA10** para 10% de desconto!`;
-      recommendedProduct = {
-        id: rec.id,
-        name: rec.name,
-        price: rec.price,
-        image: rec.images[0]?.url || "/ring_gold.png",
-      };
+      recommendedProduct = rec
+        ? {
+            id: rec.id,
+            name: rec.name,
+            price: rec.price,
+            image: rec.images?.[0]?.url || "/ring_gold.png",
+          }
+        : undefined;
     } else if (inputLower.includes("análise de estilo") || inputLower.includes("analise de estilo") || inputLower.includes("pele:")) {
       const isFria = inputLower.includes("fria") || inputLower.includes("prata") || inputLower.includes("prateado") || inputLower.includes("ródio") || inputLower.includes("rodio");
       const isQuente = inputLower.includes("quente") || inputLower.includes("ouro") || inputLower.includes("dourado");

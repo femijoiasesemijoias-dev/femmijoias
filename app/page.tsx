@@ -69,79 +69,9 @@ interface Banner {
   isActive: boolean;
 }
 
-const fallbackProducts = [
-  {
-    id: "1",
-    name: "Anel Solitário Éden",
-    price: 489.00,
-    category: { id: "c1", name: "Anéis", slug: "aneis" },
-    images: [{ id: "img1", url: "/ring_gold.png" }],
-    description: "Banhado em ouro 18k com acabamento polido e cravação artesanal de zircônias premium.",
-    stock: 10
-  },
-  {
-    id: "2",
-    name: "Colar Esmeralda Imperial",
-    price: 620.00,
-    category: { id: "c2", name: "Colares", slug: "colares" },
-    images: [{ id: "img2", url: "/necklace_emerald.png" }],
-    description: "Pingente gota lapidado em esmeralda sintética com corrente veneziana fina banhada a ouro.",
-    stock: 10
-  },
-  {
-    id: "3",
-    name: "Brincos Pérola Celeste",
-    price: 389.00,
-    category: { id: "c3", name: "Brincos", slug: "brincos" },
-    images: [{ id: "img3", url: "/earrings_pearl.png" }],
-    description: "Pérolas barrocas naturais selecionadas com pinos e sustentação em ouro 18k.",
-    stock: 10
-  },
-  {
-    id: "4",
-    name: "Pulseira Elo Íris",
-    price: 310.00,
-    category: { id: "c4", name: "Pulseiras", slug: "pulseiras" },
-    images: [{ id: "img4", url: "/bracelet_minimal.png" }],
-    description: "Corrente minimalista texturizada com pingentes flutuantes banhados a ouro.",
-    stock: 10
-  }
-];
-
-const fallbackBanners: Banner[] = [
-  {
-    id: "fb1",
-    title: "A essência do luxo eterno",
-    subtitle: "Peças autorais banhadas a ouro 18k e ródio nobre, desenhadas para mulheres que buscam sofisticação discreta e brilho inconfundível.",
-    imageUrl: "/hero_jewelry.png",
-    linkUrl: "#destaques",
-    isActive: true
-  },
-  {
-    id: "fb2",
-    title: "Coleção Anéis Éden",
-    subtitle: "Design autoral e brilho singular. Peças majestosas com cravação artesanal de gemas premium.",
-    imageUrl: "/ring_gold.png",
-    linkUrl: "#destaques",
-    isActive: true
-  },
-  {
-    id: "fb3",
-    title: "Colar Esmeralda Imperial",
-    subtitle: "Lapidação clássica e sofisticação nobre. Pingente gota lapidado em esmeralda para iluminar seu olhar.",
-    imageUrl: "/necklace_emerald.png",
-    linkUrl: "#destaques",
-    isActive: true
-  },
-  {
-    id: "fb4",
-    title: "Brincos Pérola Celeste",
-    subtitle: "Pérolas barrocas naturais selecionadas minuciosamente, combinadas com ouro nobre e brilho atemporal.",
-    imageUrl: "/earrings_pearl.png",
-    linkUrl: "#destaques",
-    isActive: true
-  }
-];
+// Sem produtos ou banners demo hardcoded — a vitrine exibe exclusivamente dados reais cadastrados no /admin.
+const fallbackProducts: DBProduct[] = [];
+const fallbackBanners: Banner[] = [];
 
 export default function Home() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -598,7 +528,37 @@ export default function Home() {
         </div>
       )}
 
-      {/* Hero Section: Banner Hero Animado Rotativo */}
+      {/* Hero Section: Banner Hero Animado Rotativo (ou Boas-vindas Editorial se ainda não houver banners) */}
+      {activeBanners.length === 0 && !loadingBanners && (
+        <section className="bg-[#f4ede3]/60 dark:bg-stone-950 py-16 md:py-24 border-b border-stone-200/60 dark:border-stone-900">
+          <div className="mx-auto max-w-4xl px-4 text-center">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-widest uppercase text-brand-gold mb-3">
+              <Sparkles className="h-4 w-4" /> Prata 925 • Banho Ouro 18k • Ródio Nobre
+            </span>
+            <h1 className="font-serif text-3xl sm:text-5xl font-light text-stone-950 dark:text-white leading-tight">
+              Brilhe com leveza e <span className="font-semibold italic text-brand-gold">FEMMInilidade</span>
+            </h1>
+            <p className="mt-5 text-sm text-stone-600 dark:text-stone-400 max-w-2xl mx-auto leading-relaxed">
+              Semijoias hipoalergênicas com 1 ano de garantia e joias em Prata 925 legítima, enviadas de Brasília para todo o Brasil com 5% OFF no PIX.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <a
+                href="#destaques"
+                className="inline-flex h-12 items-center justify-center rounded-sm bg-stone-950 px-8 text-xs font-bold tracking-wider uppercase text-white hover:bg-brand-gold transition-colors"
+              >
+                Ver Coleção
+              </a>
+              <Link
+                href="/instagram"
+                className="inline-flex h-12 items-center justify-center rounded-sm border border-stone-300 dark:border-stone-700 px-7 text-xs font-semibold tracking-wider uppercase text-stone-800 dark:text-stone-200 hover:border-brand-gold hover:text-brand-gold transition-colors"
+              >
+                Compre o Look
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
       {activeBanners.length > 0 && (
         <section className="relative overflow-hidden bg-stone-50 py-12 md:py-20 lg:py-24 border-b border-stone-200/40 dark:bg-stone-950 dark:border-stone-900">
           <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8 relative h-[500px] md:h-[460px] flex items-center">
@@ -862,15 +822,27 @@ export default function Home() {
               <span className="text-xs font-medium">Carregando acervo de luxo...</span>
             </div>
           ) : displayedProducts.length === 0 ? (
-            <div className="py-16 text-center rounded-xl border border-dashed border-stone-300 dark:border-stone-800 bg-white/60 dark:bg-stone-900/30">
-              <p className="text-sm text-stone-500">Nenhuma peça encontrada nesse filtro.</p>
-              <button
-                type="button"
-                onClick={() => setSelectedCategoryFilter("TODOS")}
-                className="mt-3 text-xs font-semibold text-brand-gold hover:underline cursor-pointer"
-              >
-                Ver todas as peças
-              </button>
+            <div className="py-16 px-6 text-center rounded-xl border border-dashed border-stone-300 dark:border-stone-800 bg-white/70 dark:bg-stone-900/30 space-y-3">
+              <Sparkles className="h-7 w-7 text-brand-gold mx-auto" />
+              <p className="font-serif text-lg text-stone-800 dark:text-stone-200">
+                {products.length === 0
+                  ? "Nossa nova coleção está chegando em breve"
+                  : "Nenhuma peça encontrada nesse filtro"}
+              </p>
+              <p className="text-xs text-stone-500 max-w-md mx-auto">
+                {products.length === 0
+                  ? "Estamos preparando a curadoria oficial de Prata 925 e Banho Ouro 18k. Fale com nossa consultora no WhatsApp para atendimento antecipado!"
+                  : "Tente selecionar outra categoria para explorar nosso acervo."}
+              </p>
+              {products.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategoryFilter("TODOS")}
+                  className="mt-2 text-xs font-semibold text-brand-gold hover:underline cursor-pointer"
+                >
+                  Ver todas as peças
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-y-10 gap-x-6 sm:grid-cols-2 lg:grid-cols-4">

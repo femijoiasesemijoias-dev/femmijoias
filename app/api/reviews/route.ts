@@ -32,31 +32,17 @@ const CreateReviewSchema = z.object({
     .optional(),
 });
 
-// Avaliações editoriais de contingência para prova social inicial quando o banco ainda não tem reviews
-const FALLBACK_REVIEWS = [
-  {
-    id: "rev-1",
-    authorName: "Camila Ferreira",
-    authorCity: "São Paulo, SP",
-    rating: 5,
-    comment:
-      "O brilho pessoalmente é ainda mais bonito que no Instagram! Uso todos os dias e continua intacta. A embalagem FEMMI chegou impecável e cheia de carinho.",
-    photoUrl: null,
-    isVerified: true,
-    createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: "rev-2",
-    authorName: "Juliana Mendes",
-    authorCity: "Belo Horizonte, MG",
-    rating: 5,
-    comment:
-      "Tenho alergia a bijuteria e essa peça não me deu nenhuma reação. Acabamento impecável de joalheria e chegou super rápido.",
-    photoUrl: null,
-    isVerified: true,
-    createdAt: new Date(Date.now() - 11 * 24 * 60 * 60 * 1000).toISOString(),
-  },
-];
+// Sem avaliações fictícias: apenas avaliações reais enviadas pelas clientes no banco.
+const FALLBACK_REVIEWS: {
+  id: string;
+  authorName: string;
+  authorCity: string | null;
+  rating: number;
+  comment: string;
+  photoUrl: string | null;
+  isVerified: boolean;
+  createdAt: string;
+}[] = [];
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -92,9 +78,9 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     reviews: FALLBACK_REVIEWS,
-    averageRating: 5.0,
-    totalCount: FALLBACK_REVIEWS.length,
-    source: "fallback",
+    averageRating: 0,
+    totalCount: 0,
+    source: "database",
   });
 }
 

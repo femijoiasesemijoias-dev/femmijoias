@@ -17,87 +17,8 @@ export {
 };
 export type { ProductDetailData };
 
-export const FALLBACK_PRODUCTS: ProductDetailData[] = [
-  {
-    id: "ring-eden",
-    name: "Anel Solitário Éden",
-    price: 489.0,
-    sku: "ring-eden",
-    stock: 10,
-    isFeatured: true,
-    isNew: true,
-    weightGrams: 30,
-    heightCm: 2,
-    widthCm: 5,
-    lengthCm: 5,
-    description:
-      "Banhado em ouro 18k com acabamento polido e cravação artesanal de zircônias premium. Hipoalergênico, livre de níquel e finalizado com verniz de proteção italiano.",
-    category: { id: "c1", name: "Anéis", slug: "aneis" },
-    images: [{ id: "img1", url: "/ring_gold.png" }],
-    variants: [
-      { id: "v-14", name: "Tamanho", value: "14", stockAdjustment: 0, priceAdjustment: 0 },
-      { id: "v-16", name: "Tamanho", value: "16", stockAdjustment: 0, priceAdjustment: 0 },
-      { id: "v-18", name: "Tamanho", value: "18", stockAdjustment: 0, priceAdjustment: 0 },
-    ],
-  },
-  {
-    id: "necklace-emerald",
-    name: "Colar Esmeralda Imperial",
-    price: 620.0,
-    sku: "necklace-emerald",
-    stock: 10,
-    isFeatured: true,
-    isNew: true,
-    weightGrams: 45,
-    heightCm: 2,
-    widthCm: 6,
-    lengthCm: 6,
-    description:
-      "Pingente gota lapidado em esmeralda sintética com corrente veneziana fina banhada a ouro 18k. Acompanha extensor de 5cm para compor mix de colares.",
-    category: { id: "c2", name: "Colares", slug: "colares" },
-    images: [{ id: "img2", url: "/necklace_emerald.png" }],
-    variants: [
-      { id: "v-45", name: "Comprimento", value: "45 cm", stockAdjustment: 0, priceAdjustment: 0 },
-      { id: "v-50", name: "Comprimento", value: "50 cm", stockAdjustment: 0, priceAdjustment: 0 },
-    ],
-  },
-  {
-    id: "earrings-celeste",
-    name: "Brincos Pérola Celeste",
-    price: 389.0,
-    sku: "earrings-celeste",
-    stock: 10,
-    isFeatured: true,
-    isNew: true,
-    weightGrams: 25,
-    heightCm: 2,
-    widthCm: 5,
-    lengthCm: 5,
-    description:
-      "Pérolas barrocas naturais selecionadas com pinos e sustentação em ouro 18k. Leveza e sofisticação para uso diário ou ocasiões especiais.",
-    category: { id: "c3", name: "Brincos", slug: "brincos" },
-    images: [{ id: "img3", url: "/earrings_pearl.png" }],
-    variants: [],
-  },
-  {
-    id: "bracelet-iris",
-    name: "Pulseira Elo Íris",
-    price: 310.0,
-    sku: "bracelet-iris",
-    stock: 10,
-    isFeatured: true,
-    isNew: true,
-    weightGrams: 25,
-    heightCm: 2,
-    widthCm: 5,
-    lengthCm: 5,
-    description:
-      "Corrente minimalista texturizada com pingentes flutuantes banhados a ouro 18k. Ideal para usar sozinha ou em composição com relógio e braceletes.",
-    category: { id: "c4", name: "Pulseiras", slug: "pulseiras" },
-    images: [{ id: "img4", url: "/bracelet_minimal.png" }],
-    variants: [],
-  },
-];
+// Sem produtos demo hardcoded: a vitrine e o catálogo Meta exibem exclusivamente o acervo real cadastrado no /admin.
+export const FALLBACK_PRODUCTS: ProductDetailData[] = [];
 
 export function getSiteUrl(): string {
   const envUrl =
