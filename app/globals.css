@@ -48,3 +48,15 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Tema Off-White + DM Sans Italic exclusivo do Painel Administrativo */
+.admin-theme,
+.admin-theme * {
+  font-family: var(--font-dm-sans), "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  font-style: italic;
+}
+
+.admin-theme {
+  background-color: #faf8f5;
+  color: #24201c;
+}

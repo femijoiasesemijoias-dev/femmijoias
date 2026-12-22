@@ -103,16 +103,16 @@ export default function AdminDashboardTab({
 
   return (
     <div className="space-y-8">
-      {/* Banner Boas-vindas Executivo */}
-      <div className="rounded-2xl border border-brand-gold/30 bg-[#161412] text-white p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      {/* Banner Boas-vindas Executivo — Off-White */}
+      <div className="rounded-2xl border border-[#e5dfd5] bg-[#f3efe9] text-[#24201c] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-brand-gold">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-brand-gold-dark">
             <Sparkles className="h-3.5 w-3.5" /> Painel Executivo FEMMI Joias
           </span>
-          <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-light">
+          <h2 className="mt-1 text-2xl sm:text-3xl font-semibold text-[#1f1b18]">
             Visão Geral da Operação
           </h2>
-          <p className="mt-1.5 text-xs text-stone-300 max-w-xl">
+          <p className="mt-1.5 text-xs text-stone-600 max-w-xl">
             Acompanhe vendas, estoque, clientes, avaliações e canais de marketing em tempo real.
           </p>
         </div>
@@ -120,21 +120,21 @@ export default function AdminDashboardTab({
           <button
             type="button"
             onClick={() => onNavigateTab("products")}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-gold px-4 text-xs font-bold text-stone-950 hover:bg-white transition-colors cursor-pointer"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#24201c] px-4 text-xs font-bold text-white hover:bg-brand-gold-dark transition-colors cursor-pointer"
           >
             + Nova Peça
           </button>
           <button
             type="button"
             onClick={() => onNavigateTab("coupons")}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-stone-700 px-4 text-xs font-semibold text-stone-200 hover:border-brand-gold hover:text-brand-gold transition-colors cursor-pointer"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#d9d0c3] bg-white px-4 text-xs font-semibold text-stone-700 hover:border-brand-gold hover:text-brand-gold-dark transition-colors cursor-pointer"
           >
             <Tag className="h-3.5 w-3.5" /> Criar Cupom
           </button>
           <button
             type="button"
             onClick={loadDashboard}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-stone-700 text-stone-300 hover:border-brand-gold hover:text-brand-gold transition-colors cursor-pointer"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#d9d0c3] bg-white text-stone-600 hover:border-brand-gold hover:text-brand-gold-dark transition-colors cursor-pointer"
             title="Atualizar dados"
           >
             <RefreshCw className="h-4 w-4" />

@@ -674,15 +674,15 @@ export default function AdminPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#fbf8f3] text-stone-900 selection:bg-brand-gold/30 dark:bg-[#0f0e0d] dark:text-stone-300 flex flex-col lg:flex-row">
-      {/* Sidebar Executiva Desktop */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-[#161412] text-stone-200 border-r border-stone-800 z-40">
-        <div className="h-20 px-6 flex items-center justify-between border-b border-stone-800/80">
+    <div className="admin-theme min-h-screen bg-[#faf8f5] text-[#24201c] selection:bg-brand-gold/30 flex flex-col lg:flex-row">
+      {/* Sidebar Executiva Desktop — Off-White */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-[#f3efe9] text-[#24201c] border-r border-[#e5dfd5] z-40">
+        <div className="h-20 px-6 flex items-center justify-between border-b border-[#e5dfd5]">
           <div>
-            <span className="font-serif text-xl font-semibold tracking-[0.25em] text-white block">
+            <span className="text-xl font-bold tracking-[0.22em] text-[#1f1b18] block">
               FEMMI
             </span>
-            <span className="text-[10px] uppercase tracking-widest text-brand-gold">
+            <span className="text-[10px] font-semibold uppercase tracking-widest text-brand-gold-dark">
               Ateliê Admin Suite
             </span>
           </div>
@@ -701,29 +701,31 @@ export default function AdminPage() {
                 }}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   isActive
-                    ? "bg-brand-gold text-stone-950 shadow-sm"
-                    : "text-stone-300 hover:bg-white/5 hover:text-white"
+                    ? "bg-white text-[#1f1b18] border border-brand-gold/50 shadow-xs"
+                    : "text-stone-600 hover:bg-white/70 hover:text-[#1f1b18]"
                 }`}
               >
-                {item.icon}
+                <span className={isActive ? "text-brand-gold-dark" : "text-stone-500"}>
+                  {item.icon}
+                </span>
                 <span>{item.label}</span>
               </button>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-stone-800 space-y-2">
+        <div className="p-4 border-t border-[#e5dfd5] space-y-2">
           <Link
             href="/"
             target="_blank"
-            className="w-full flex items-center justify-center gap-2 rounded-lg border border-stone-700 px-3 py-2 text-xs font-semibold text-stone-200 hover:border-brand-gold hover:text-brand-gold transition-colors"
+            className="w-full flex items-center justify-center gap-2 rounded-lg border border-[#ddd5c9] bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:border-brand-gold hover:text-brand-gold-dark transition-colors"
           >
             <ExternalLink className="h-3.5 w-3.5" /> Ver Loja ao Vivo
           </Link>
           <button
             type="button"
             onClick={() => signOut({ callbackUrl: "/" })}
-            className="w-full flex items-center justify-center gap-2 rounded-lg bg-red-950/50 border border-red-900/50 px-3 py-2 text-xs font-semibold text-red-300 hover:bg-red-900/60 transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 transition-colors cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" /> Sair do Painel
           </button>
@@ -732,17 +734,17 @@ export default function AdminPage() {
 
       {/* Wrapper do Conteúdo Principal */}
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-        {/* Topbar Mobile + Título da Seção */}
-        <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-[#fbf8f3]/90 backdrop-blur-md dark:border-stone-800 dark:bg-[#0f0e0d]/90">
+        {/* Topbar Mobile + Título da Seção — Off-White */}
+        <header className="sticky top-0 z-30 border-b border-[#e5dfd5] bg-[#faf8f5]/95 backdrop-blur-md">
           <div className="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <Link
                 href="/"
-                className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-full border border-stone-200 text-stone-600 dark:border-stone-800 dark:text-stone-300"
+                className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#ddd5c9] bg-white text-stone-600"
               >
                 <ArrowLeft className="h-4 w-4" />
               </Link>
-              <h1 className="font-serif text-lg sm:text-xl font-semibold text-stone-950 dark:text-white">
+              <h1 className="text-lg sm:text-xl font-semibold text-[#1f1b18]">
                 {NAV_ITEMS.find((n) => n.id === activeTab)?.label || "FEMMI Admin"}
               </h1>
             </div>
@@ -751,13 +753,13 @@ export default function AdminPage() {
               <Link
                 href="/"
                 target="_blank"
-                className="lg:hidden inline-flex h-8 items-center gap-1 rounded-lg border border-stone-200 dark:border-stone-800 px-3 text-xs font-semibold"
+                className="lg:hidden inline-flex h-8 items-center gap-1 rounded-lg border border-[#ddd5c9] bg-white px-3 text-xs font-semibold text-stone-700"
               >
                 Loja <ExternalLink className="h-3 w-3" />
               </Link>
               <button
                 onClick={() => signOut({ callbackUrl: "/" })}
-                className="lg:hidden inline-flex h-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-semibold text-red-600 dark:border-red-900 dark:bg-red-950/30 dark:text-red-400"
+                className="lg:hidden inline-flex h-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-semibold text-red-600"
               >
                 Sair
               </button>
@@ -778,8 +780,8 @@ export default function AdminPage() {
                   }}
                   className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     isActive
-                      ? "bg-stone-950 text-white dark:bg-brand-gold dark:text-stone-950"
-                      : "bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300"
+                      ? "bg-white text-[#1f1b18] border border-brand-gold shadow-2xs"
+                      : "bg-[#f3efe9] border border-[#e5dfd5] text-stone-600"
                   }`}
                 >
                   {item.icon}
