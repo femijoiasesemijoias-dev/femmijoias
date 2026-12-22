@@ -1082,7 +1082,7 @@ export default function Home() {
       <FAQSection />
 
       {/* Footer */}
-      <footer className="bg-stone-100 text-stone-600 dark:bg-stone-950 dark:text-stone-400 border-t border-stone-200/50 dark:border-stone-800/50 py-16">
+      <footer className="bg-stone-100 text-stone-600 dark:bg-stone-950 dark:text-stone-400 border-t border-stone-200/50 dark:border-stone-800/50 pt-16 pb-24">
         <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
             
@@ -1202,11 +1202,38 @@ export default function Home() {
             domain={siteSettings.domain}
           />
 
-          <div className="border-t border-stone-200/50 dark:border-stone-800/50 pt-8 flex flex-col sm:flex-row justify-between items-center text-[10px] text-stone-500">
-            <span>{siteSettings.footer_copyright} | <a href={`https://${siteSettings.domain}`} target="_blank" rel="noopener noreferrer" className="hover:text-brand-gold">{siteSettings.domain}</a></span>
-            <div className="flex space-x-4 mt-4 sm:mt-0">
-              <button onClick={() => setInfoModalType("returns")} className="hover:text-brand-gold bg-transparent border-none p-0 text-left text-[10px]">Termos de Uso</button>
-              <button onClick={() => setInfoModalType("returns")} className="hover:text-brand-gold bg-transparent border-none p-0 text-left text-[10px]">Políticas de Privacidade</button>
+          <div className="border-t border-stone-200/50 dark:border-stone-800/50 pt-8 flex flex-col items-center justify-center text-center gap-2 text-[11px] text-stone-500">
+            <span>
+              {siteSettings.footer_copyright.includes(siteSettings.domain) ? (
+                siteSettings.footer_copyright
+              ) : (
+                <>
+                  {siteSettings.footer_copyright} |{" "}
+                  <a
+                    href={`https://${siteSettings.domain}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-brand-gold"
+                  >
+                    {siteSettings.domain}
+                  </a>
+                </>
+              )}
+            </span>
+            <div className="flex items-center justify-center gap-4 text-[11px]">
+              <button
+                onClick={() => setInfoModalType("returns")}
+                className="hover:text-brand-gold bg-transparent border-none p-0 cursor-pointer"
+              >
+                Termos de Uso
+              </button>
+              <span className="text-stone-300 dark:text-stone-700">•</span>
+              <button
+                onClick={() => setInfoModalType("returns")}
+                className="hover:text-brand-gold bg-transparent border-none p-0 cursor-pointer"
+              >
+                Políticas de Privacidade
+              </button>
             </div>
           </div>
         </div>
