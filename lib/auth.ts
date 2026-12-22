@@ -18,7 +18,10 @@ export const authOptions: NextAuthOptions = {
 
         const inputEmail = credentials.email.trim().toLowerCase();
         const adminEmail = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
-        const adminHash = process.env.ADMIN_PASSWORD_HASH ?? "";
+        // Remove barras invertidas acidentais caso o hash tenha sido colado com \$ na Vercel
+        const adminHash = (process.env.ADMIN_PASSWORD_HASH ?? "")
+          .trim()
+          .replace(/\\\$/g, "$");
 
         // 1. Verifica credenciais do Administrador via variáveis de ambiente
         if (adminEmail && inputEmail === adminEmail && adminHash) {
