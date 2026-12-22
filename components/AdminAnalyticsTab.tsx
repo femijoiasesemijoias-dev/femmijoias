@@ -15,6 +15,10 @@ import {
   Link2,
   Copy,
   Check,
+  Sparkles,
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
 } from "lucide-react";
 
 interface AnalyticsResponse {
@@ -62,6 +66,36 @@ export default function AdminAnalyticsTab() {
   const [chartMetric, setChartMetric] = useState<"views" | "revenue">("views");
   const [data, setData] = useState<AnalyticsResponse | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Agente Analista de Growth & BI (Gemini)
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiEngine, setAiEngine] = useState<string>("");
+  const [aiInsights, setAiInsights] = useState<{
+    executiveSummary: string;
+    healthScore: number;
+    mainBottleneck: { stage: string; diagnosis: string; fix: string };
+    productInsights: string[];
+    channelInsights: string[];
+    actionPlan7Days: { priority: "ALTA" | "MÉDIA"; title: string; detail: string }[];
+  } | null>(null);
+
+  const handleGenerateAiInsights = async () => {
+    setAiLoading(true);
+    try {
+      const res = await fetch("/api/admin/analytics/ai-insights", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        setAiInsights(json.insights);
+        setAiEngine(json.engine || "");
+      }
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   // Gerador de Links UTM para Meta Ads / Google Ads / Influenciadoras
   const [utmPath, setUtmPath] = useState("/instagram");
@@ -175,6 +209,137 @@ export default function AdminAnalyticsTab() {
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
         </div>
+      </div>
+
+      {/* Agente Analista de Growth & BI (Google Gemini) */}
+      <div className="rounded-2xl border border-brand-gold/40 bg-gradient-to-br from-[#161412] via-[#1d1916] to-[#161412] text-white p-6 space-y-5 shadow-md">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="h-10 w-10 rounded-xl bg-brand-gold/20 border border-brand-gold/40 flex items-center justify-center text-brand-gold shrink-0">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-brand-gold">
+                Diretor Comercial IA • Google Gemini
+              </span>
+              <h3 className="font-serif text-lg font-light text-white">
+                Diagnóstico Inteligente dos Últimos {days} Dias
+              </h3>
+              <p className="text-xs text-stone-300 mt-0.5">
+                Cruza seu funil, estoque, origens UTM, cupons e dúvidas da Consultora Femmi para gerar um plano prático de aumento de vendas.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={aiLoading}
+            onClick={handleGenerateAiInsights}
+            className="shrink-0 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-gold px-5 text-xs font-bold uppercase tracking-wider text-stone-950 hover:bg-white transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            {aiLoading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" /> Analisando dados...
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4" />{" "}
+                {aiInsights ? "Atualizar Diagnóstico IA" : "Analisar com IA (Gemini)"}
+              </>
+            )}
+          </button>
+        </div>
+
+        {aiInsights && (
+          <div className="pt-4 border-t border-white/10 space-y-5">
+            {/* Resumo + Score + Gargalo Principal */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div className="lg:col-span-7 rounded-xl bg-white/5 border border-white/10 p-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-brand-gold">
+                    Resumo Executivo ({aiEngine === "gemini-2.5-flash" ? "Gemini 2.5 Flash" : "Análise Local"})
+                  </span>
+                  <span className="rounded-full bg-brand-gold/20 px-2.5 py-0.5 text-xs font-bold text-brand-gold">
+                    Saúde: {aiInsights.healthScore}/100
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-stone-200">
+                  {aiInsights.executiveSummary}
+                </p>
+              </div>
+
+              <div className="lg:col-span-5 rounded-xl bg-amber-500/10 border border-amber-400/30 p-4 space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                  <AlertCircle className="h-3.5 w-3.5" /> Gargalo Principal: {aiInsights.mainBottleneck.stage}
+                </span>
+                <p className="text-xs text-stone-200">{aiInsights.mainBottleneck.diagnosis}</p>
+                <p className="text-xs text-emerald-300 font-medium pt-1">
+                  → Ação imediata: {aiInsights.mainBottleneck.fix}
+                </p>
+              </div>
+            </div>
+
+            {/* Insights de Produtos e Canais */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="rounded-xl bg-white/5 border border-white/10 p-4 space-y-2">
+                <strong className="text-brand-gold uppercase text-[10px] tracking-wider block">
+                  Insights de Produtos &amp; Estoque
+                </strong>
+                <ul className="space-y-1.5 text-stone-200">
+                  {aiInsights.productInsights.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="text-brand-gold">•</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-xl bg-white/5 border border-white/10 p-4 space-y-2">
+                <strong className="text-brand-gold uppercase text-[10px] tracking-wider block">
+                  Insights de Canais, UTMs &amp; Cupons
+                </strong>
+                <ul className="space-y-1.5 text-stone-200">
+                  {aiInsights.channelInsights.map((item, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="text-brand-gold">•</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            {/* Plano de Ação 7 Dias */}
+            <div className="rounded-xl bg-white/5 border border-white/10 p-4">
+              <strong className="text-brand-gold uppercase text-[10px] tracking-wider block mb-3">
+                Plano de Ação Priorizado (Próximos 7 Dias)
+              </strong>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {aiInsights.actionPlan7Days.map((act, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-lg bg-black/30 border border-white/10 p-3 text-xs space-y-1"
+                  >
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                          act.priority === "ALTA"
+                            ? "bg-amber-500/20 text-amber-300"
+                            : "bg-stone-700 text-stone-300"
+                        }`}
+                      >
+                        {act.priority}
+                      </span>
+                      <strong className="text-white">{act.title}</strong>
+                    </div>
+                    <p className="text-stone-300 pl-5">{act.detail}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* KPIs do Período */}
