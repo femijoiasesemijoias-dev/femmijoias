@@ -14,8 +14,8 @@ const DEFAULT_SETTINGS: Record<string, string> = {
   badge1_desc: "Entrega rápida com seguro total para todo o Brasil",
   badge2_title: "Garantia FEMMI Premium",
   badge2_desc: "1 ano de garantia com certificado de autenticidade",
-  badge3_title: "Embalagem Luxo inclusa",
-  badge3_desc: "Suas peças envoltas em estojos de veludo italiano",
+  badge3_title: "Embalagem Especial FEMMI",
+  badge3_desc: "Suas peças enviadas em embalagem exclusiva pronta para presentear",
   footer_copyright: "© 2026 Femmijoias Premium. Todos os direitos reservados | femmijoias.com.br"
 };
 

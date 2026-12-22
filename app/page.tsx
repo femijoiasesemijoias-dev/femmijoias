@@ -190,8 +190,8 @@ export default function Home() {
     badge1_desc: "Entrega rápida com seguro total para todo o Brasil",
     badge2_title: "Garantia FEMMI Premium",
     badge2_desc: "1 ano de garantia com certificado de autenticidade",
-    badge3_title: "Embalagem Luxo inclusa",
-    badge3_desc: "Suas peças envoltas em estojos de veludo italiano",
+    badge3_title: "Embalagem Especial FEMMI",
+    badge3_desc: "Suas peças enviadas em embalagem exclusiva pronta para presentear",
     footer_copyright: "© 2026 Femmijoias Premium. Todos os direitos reservados | femmijoias.com.br"
   });
 
@@ -520,7 +520,7 @@ export default function Home() {
           <nav className="hidden md:flex md:items-center md:space-x-7">
             <a href="#destaques" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Coleções</a>
             <Link href="/instagram" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Compre o Look</Link>
-            <a href="#moissanite" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Moissanite</a>
+            <a href="#monte-seu-mix" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Monte seu Mix</a>
             <a href="#atelie" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">O Ateliê</a>
             <Link href="/rastrear-pedido" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Rastrear</Link>
           </nav>
@@ -588,7 +588,7 @@ export default function Home() {
             <nav className="mt-4 flex flex-col space-y-4 px-5">
               <a href="#destaques" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Coleções</a>
               <Link href="/instagram" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Compre o Look</Link>
-              <a href="#moissanite" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Moissanite Sob Encomenda</a>
+              <a href="#monte-seu-mix" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Monte seu Mix &amp; Presentes</a>
               <a href="#atelie" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>O Ateliê FEMMI</a>
               <Link href="/minha-conta" className="text-sm font-semibold uppercase tracking-wider text-brand-gold" onClick={() => setMobileMenuOpen(false)}>Minha Conta &amp; Pedidos</Link>
               <Link href="/rastrear-pedido" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Rastrear Pedido</Link>
@@ -619,7 +619,7 @@ export default function Home() {
                   transition={{ delay: 0.15 }}
                   className="text-xs font-semibold tracking-widest uppercase text-brand-gold mb-3 flex items-center justify-center lg:justify-start gap-2"
                 >
-                  <Sparkles className="h-4 w-4" /> Prata 925 • Banho Ouro 18k • Ródio • Moissanite
+                  <Sparkles className="h-4 w-4" /> Prata 925 • Banho Ouro 18k • Ródio Nobre
                 </motion.span>
                 <motion.h1 
                   initial={{ opacity: 0, y: 15 }}
@@ -962,29 +962,29 @@ export default function Home() {
 
 
 
-      {/* Seção Exclusiva: Moissanite Sob Encomenda (Ticket Alto / WhatsApp VIP) */}
-      <section id="moissanite" className="py-16 bg-[#161412] text-white border-y border-stone-800">
+      {/* Seção Exclusiva: Consultoria VIP — Monte seu Mix & Presentes */}
+      <section id="monte-seu-mix" className="py-16 bg-[#161412] text-white border-y border-stone-800">
         <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row items-center justify-between gap-8 rounded-2xl border border-brand-gold/30 bg-gradient-to-r from-stone-900 via-stone-950 to-stone-900 p-8 sm:p-12">
             <div className="max-w-2xl text-center lg:text-left">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-brand-gold mb-3">
-                <Sparkles className="h-3.5 w-3.5" /> Atendimento Personalizado • Sob Encomenda
+                <Sparkles className="h-3.5 w-3.5" /> Consultoria VIP • Desconto Progressivo
               </span>
               <h2 className="font-serif text-2xl sm:text-4xl font-light tracking-tight">
-                Joias em <span className="font-semibold italic text-brand-gold">Moissanite</span> &amp; Prata 925
+                Monte seu <span className="font-semibold italic text-brand-gold">Mix Perfeito</span> &amp; Presentes
               </h2>
               <p className="mt-4 text-xs sm:text-sm leading-relaxed text-stone-300">
-                Brilho superior, sofisticação eterna e curadoria exclusiva. Encomendamos sua peça em Moissanite sob medida com atendimento consultivo direto de Brasília para todo o Brasil.
+                Quer ajuda para combinar colares, brincos e anéis em Prata 925 ou banho Ouro 18k? Nossa consultora monta seu mix ideal pelo WhatsApp — levando 2 peças você ganha <strong>5% OFF</strong> e em 3+ peças ganha <strong>10% OFF progressivo</strong> + <strong>5% OFF no PIX</strong>.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
               <a
-                href={`https://wa.me/${((siteSettings.contact_phone || "11999999999").replace(/\D/g, "").startsWith("55") ? (siteSettings.contact_phone || "11999999999").replace(/\D/g, "") : "55" + (siteSettings.contact_phone || "11999999999").replace(/\D/g, ""))}?text=${encodeURIComponent("Olá! Gostaria de saber mais sobre as joias em Moissanite sob encomenda da FEMMI Joias.")}`}
+                href={`https://wa.me/${((siteSettings.contact_phone || "11999999999").replace(/\D/g, "").startsWith("55") ? (siteSettings.contact_phone || "11999999999").replace(/\D/g, "") : "55" + (siteSettings.contact_phone || "11999999999").replace(/\D/g, ""))}?text=${encodeURIComponent("Olá! Gostaria de ajuda para montar um mix ou escolher um presente na FEMMI Joias.")}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-12 items-center justify-center rounded-sm bg-brand-gold px-7 text-xs font-bold uppercase tracking-wider text-stone-950 hover:bg-white transition-colors"
               >
-                Encomendar Moissanite no WhatsApp
+                Montar meu Mix no WhatsApp
               </a>
               <Link
                 href="/instagram"
@@ -1009,10 +1009,10 @@ export default function Home() {
                 Brilhe com leveza e <span className="italic font-semibold text-brand-gold">FEMMInilidade</span>
               </h2>
               <p className="mt-5 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
-                Cada peça FEMMI é escolhida pensando na mulher real — que busca elegância atemporal sem abrir mão do conforto. Trabalhamos com <strong>Prata 925 legítima</strong>, semijoias com <strong>banho em Ouro 18k e Ródio 100% hipoalergênicas</strong> e curadoria especial de <strong>Moissanite sob encomenda</strong>.
+                Cada peça FEMMI é escolhida pensando na mulher real — que busca elegância atemporal sem abrir mão do conforto. Trabalhamos com <strong>Prata 925 legítima</strong> e semijoias com <strong>banho em Ouro 18k e Ródio 100% hipoalergênicas</strong>.
               </p>
               <p className="mt-3 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
-                Do cuidado na embalagem perfumada até o atendimento consultivo pelo WhatsApp ou pela nossa assistente virtual, queremos que abrir uma caixinha FEMMI seja sempre um momento memorável.
+                Do cuidado em cada embalagem especial até o atendimento consultivo pelo WhatsApp ou pela nossa assistente virtual, queremos que abrir uma caixinha FEMMI seja sempre um momento memorável.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link

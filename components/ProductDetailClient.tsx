@@ -666,7 +666,7 @@ export default function ProductDetailClient({
               <div className="flex items-start gap-2.5 rounded-lg bg-white dark:bg-stone-900/40 p-3 border border-stone-200/60 dark:border-stone-800">
                 <Gift className="h-4 w-4 text-brand-gold shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block text-stone-900 dark:text-white">Estojo de Veludo</strong>
+                  <strong className="block text-stone-900 dark:text-white">Embalagem Especial</strong>
                   <span className="text-[11px] text-stone-500">Pronta para presentear</span>
                 </div>
               </div>

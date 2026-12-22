@@ -138,7 +138,7 @@ export default function WelcomeLeadModal() {
                   Ganhe <span className="italic font-semibold text-brand-gold">10% OFF</span> na sua 1ª joia
                 </h3>
                 <p className="mt-2 text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-                  Deixe seu e-mail para desbloquear seu cupom exclusivo e receber lançamentos de Prata 925, Banho 18k e Moissanite em primeira mão.
+                  Deixe seu e-mail para desbloquear seu cupom exclusivo e receber lançamentos de Prata 925 e Semijoias em Banho 18k em primeira mão.
                 </p>
 
                 <form onSubmit={handleSubmit} className="mt-5 space-y-3">

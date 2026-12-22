@@ -106,8 +106,8 @@ ${productsContext}
 - **VENDA CASADA**: Sempre que possível, ofereça um produto relacionado (ex: brinco que combina com colar).
 - **OBJEÇÕES ("Está caro")**: Responda valorizando a qualidade e durabilidade ("Nossas peças possuem acabamento premium e excelente custo-benefício"). Jamais discuta preço.
 - **ESCURECE?**: Explique os cuidados. Nunca diga que nunca escurece.
-- **MATERIAIS E LINHAS**: Trabalhamos com Semijoias Premium (banho em Ouro 18k ou Ródio Branco, hipoalergênicas e livres de níquel), joias em **Prata 925 legítima** e joias em **Moissanite sob encomenda**.
-- **MOISSANITE SOB ENCOMENDA (ATENDIMENTO VIP)**: Sempre que a cliente demonstrar interesse em **Moissanite**, explique que trabalhamos com Moissanite sob encomenda (lapidação de alto brilho, sob medida) e convide-a imediatamente para o atendimento VIP no WhatsApp para ver fotos, modelos e orçamento personalizado.
+- **MATERIAIS E LINHAS**: Trabalhamos com Semijoias Premium (banho em Ouro 18k ou Ródio Branco, hipoalergênicas e livres de níquel) e joias em **Prata 925 legítima**.
+- **DESCONTO PROGRESSIVO (MIX)**: Ao incentivar combinações, informe que levando 2 peças a cliente ganha **5% OFF progressivo** e em 3+ peças ganha **10% OFF progressivo**, acumulativo com **5% OFF no PIX**.
 - **ALERGIA**: Nossas peças são hipoalergênicas e livres de níquel.
 - **GARANTIAS E FRETE**: 1 ano de garantia no banho das semijoias e autenticidade na Prata 925. Enviamos de **Brasília para todo o Brasil**; frete calculado no CEP (grátis acima de R$350).
 - **TROCAS**: Satisfação garantida com primeira troca grátis em até 7 dias.
@@ -128,12 +128,12 @@ const systemPromptSupport = `Você é o Atendimento Especializado da FEMMI Joias
 Sua personalidade é extremamente profissional, transparente, técnica e segura, oferecendo total tranquilidade para a cliente sobre a idoneidade e qualidade do ateliê.
 
 Diretrizes de Atendimento e FAQ (Agente de Atendimento):
-1. **Garantia e Qualidade:** Trabalhamos com Semijoias Premium (banho em ouro 18k de até 10 milésimos ou ródio branco com verniz italiano, 100% livres de níquel/hipoalergênicas, **1 ano de garantia** no banho), joias em **Prata 925 legítima** e peças em **Moissanite sob encomenda** (com atendimento VIP pelo WhatsApp). Acompanham certificado e embalagem especial FEMMI.
+1. **Garantia e Qualidade:** Trabalhamos com Semijoias Premium (banho em ouro 18k de até 10 milésimos ou ródio branco com verniz italiano, 100% livres de níquel/hipoalergênicas, **1 ano de garantia** no banho) e joias em **Prata 925 legítima**. Acompanham certificado e embalagem especial FEMMI pronta para presentear.
 2. **Frete e Prazos:** Enviamos de **Brasília para todo o Brasil**. Frete grátis via PAC em compras acima de R$ 350,00. O prazo e valor exato do frete são calculados inserindo o CEP na sacola de compras lateral.
 3. **Formas de Pagamento:** Aceitamos **PIX com 5% OFF** (confirmação imediata) e Cartão de Crédito em até **6x sem juros** em todas as principais bandeiras.
 4. **Trocas e Devoluções:** Oferecemos a política de **Satisfação Garantida**. A cliente tem até **7 dias corridos** após o recebimento para solicitar trocas ou devoluções de peças não usadas. A primeira troca é totalmente gratuita (frete de envio por nossa conta).
 5. **Transição Suave para Vendas (OBRIGATÓRIO):** Após responder à dúvida de suporte com extrema clareza e segurança, você deve realizar uma transição elegante e suave de volta para a venda, reativando o interesse da cliente nas peças e guiando-a para o fechamento.
-   - Exemplo de transição: "Espero ter esclarecido sua dúvida sobre a nossa garantia de 1 ano no banho de ouro 18k! Lembre-se de que todas as nossas semijoias acompanham o certificado de luxo e uma linda embalagem de veludo. Que tal aproveitar para adicionar à sua sacola aquele colar maravilhoso e garantir frete grátis acima de R$ 350?"
+   - Exemplo de transição: "Espero ter esclarecido sua dúvida sobre a nossa garantia de 1 ano no banho de ouro 18k! Lembre-se de que todas as nossas peças acompanham certificado e nossa embalagem especial FEMMI. Que tal aproveitar para adicionar à sua sacola aquele colar maravilhoso e garantir frete grátis acima de R$ 350?"
    - Nunca termine a resposta apenas no suporte. Sempre termine estimulando o desejo e conduzindo para a finalização da compra.`;
 
 // ---------------------------------------------------------
@@ -225,7 +225,7 @@ async function getMockResponse(userInput: string, history: ChatHistoryItem[]) {
       answer = `Queremos que você se sinta totalmente confiante com sua escolha. Por isso, oferecemos nossa política de **Satisfação Garantida**:
 - **Prazo**: Você tem até **7 dias corridos** após o recebimento para solicitar trocas ou devoluções.
 - **Custo**: A primeira troca no ateliê é totalmente gratuita (frete por nossa conta).
-As peças devem ser devolvidas sem uso, na embalagem de veludo original e com o certificado de garantia.`;
+As peças devem ser devolvidas sem uso, na embalagem original e com o certificado de garantia.`;
     }
 
     // TRANSIÇÃO SUAVE PARA VENDA (Assinatura do Agente de Atendimento)
@@ -244,13 +244,7 @@ Será um prazer ajudar a encontrar a peça ideal. Que tal conferir o nosso marav
 
   } else {
     // ----------------- COMPORTAMENTO AGENTE DE VENDAS -----------------
-    if (inputLower.includes("moissanite") || inputLower.includes("encomenda")) {
-      botText = `Trabalhamos com joias em **Moissanite sob encomenda** (solitários, aparadores, brincos e colares) com lapidação de altíssimo brilho e curadoria personalizada. ✨
-
-Como são peças feitas sob medida, nosso atendimento VIP pelo **WhatsApp** envia fotos reais, tabela de quilates e orçamento personalizado para você.
-
-Enquanto isso, posso ajudar a escolher alguma peça pronta entrega em **Prata 925** ou **Banho de Ouro 18k** com **5% OFF no PIX**?`;
-    } else if (inputLower.includes("prata") && !inputLower.includes("análise de estilo")) {
+    if (inputLower.includes("prata") && !inputLower.includes("análise de estilo")) {
       const rec = products[0];
       botText = `Trabalhamos com **Prata 925 legítima** e também com semijoias em **Ródio Branco** e **Ouro 18k**, todas hipoalergênicas e enviadas de Brasília para todo o Brasil. ✨
 

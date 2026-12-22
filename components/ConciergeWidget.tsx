@@ -30,7 +30,7 @@ interface ChatMessage {
 
 const QUICK_PROMPTS = [
   "Quero ajuda para montar um mix de colares",
-  "Como funciona Moissanite sob encomenda?",
+  "Quero sugestões de presente em Ouro 18k",
   "Vocês têm Prata 925 e garantia?",
   "Qual o prazo de entrega e frete grátis?",
 ];
@@ -49,7 +49,7 @@ export default function ConciergeWidget() {
       id: "welcome",
       role: "assistant",
       content:
-        "Olá! Seja muito bem-vinda à FEMMI Joias ✨ Sou a Femmi, sua consultora virtual. Posso ajudar a escolher uma peça em Prata 925, banho Ouro 18k, montar um mix ou tirar dúvidas sobre Moissanite sob encomenda. Como posso ajudar hoje?",
+        "Olá! Seja muito bem-vinda à FEMMI Joias ✨ Sou a Femmi, sua consultora virtual. Posso ajudar a escolher uma peça em Prata 925 ou banho Ouro 18k, montar um mix ou tirar dúvidas sobre frete e garantia. Como posso ajudar hoje?",
     },
   ]);
 

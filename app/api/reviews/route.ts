@@ -40,7 +40,7 @@ const FALLBACK_REVIEWS = [
     authorCity: "São Paulo, SP",
     rating: 5,
     comment:
-      "O brilho pessoalmente é ainda mais bonito que no Instagram! Uso todos os dias e continua intacta. A caixinha de veludo faz toda diferença.",
+      "O brilho pessoalmente é ainda mais bonito que no Instagram! Uso todos os dias e continua intacta. A embalagem FEMMI chegou impecável e cheia de carinho.",
     photoUrl: null,
     isVerified: true,
     createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),

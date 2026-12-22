@@ -17,9 +17,9 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "FEMMI | Semijoias Premium, Prata 925 & Moissanite",
+  title: "FEMMI | Semijoias Premium & Prata 925",
   description:
-    "Brilhe com leveza e FEMMInilidade. Semijoias em banho de ouro 18k e ródio, Prata 925 e joias em Moissanite sob encomenda. De Brasília para todo o Brasil com 5% OFF no PIX.",
+    "Brilhe com leveza e FEMMInilidade. Semijoias em banho de ouro 18k e ródio e joias em Prata 925. De Brasília para todo o Brasil com 5% OFF no PIX.",
 };
 
 export default function RootLayout({

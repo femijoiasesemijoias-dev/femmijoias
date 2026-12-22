@@ -15,8 +15,8 @@ const faqs: FAQItem[] = [
     answer: "Sim! Na FEMMI trabalhamos com duas linhas principais: Semijoias Premium (com banho multicamadas em Ouro 18k de até 10 milésimos ou Ródio Branco, verniz protetor italiano e 100% livres de níquel/hipoalergênicas) e joias em Prata 925 legítima. Todas entregam brilho duradouro e conforto para peles sensíveis."
   },
   {
-    question: "Como funciona a venda de joias em Moissanite sob encomenda?",
-    answer: "Nossas peças em Moissanite são selecionadas e encomendadas sob medida para você, com lapidação de altíssimo brilho e certificado. Basta clicar no botão de atendimento VIP no WhatsApp informando o modelo desejado (solitário, aparador, brinco ou colar) para receber fotos, valores e prazo personalizado."
+    question: "Como funciona o desconto progressivo para montar um mix?",
+    answer: "Quanto mais peças você combina no seu pedido, mais economia garante automaticamente na sacola: levando 2 peças você ganha 5% OFF extra e levando 3 ou mais peças você ganha 10% OFF progressivo — acumulativo com cupom de boas-vindas e 5% OFF no PIX!"
   },
   {
     question: "As peças possuem garantia?",
@@ -24,7 +24,7 @@ const faqs: FAQItem[] = [
   },
   {
     question: "Como devo cuidar das minhas semijoias FEMMI?",
-    answer: "Para preservar o brilho de suas semijoias por muitos anos, evite o contato com perfumes, cremes hidratantes, álcool em gel, cloro de piscina ou água do mar. Retire as peças ao tomar banho e guarde-as individualmente em saquinhos de veludo ou no próprio estojo luxuoso FEMMI para evitar atritos."
+    answer: "Para preservar o brilho de suas semijoias por muitos anos, evite o contato com perfumes, cremes hidratantes, álcool em gel, cloro de piscina ou água do mar. Retire as peças ao tomar banho e guarde-as individualmente em local seco e protegido para evitar atritos."
   },
   {
     question: "Qual o prazo de envio e formas de pagamento?",

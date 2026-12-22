@@ -99,8 +99,8 @@ export default function AdminPage() {
   const [badge1Desc, setBadge1Desc] = useState("Entrega rápida com seguro total para todo o Brasil");
   const [badge2Title, setBadge2Title] = useState("Garantia FEMMI Premium");
   const [badge2Desc, setBadge2Desc] = useState("1 ano de garantia com certificado de autenticidade");
-  const [badge3Title, setBadge3Title] = useState("Embalagem Luxo inclusa");
-  const [badge3Desc, setBadge3Desc] = useState("Suas peças envoltas em estojos de veludo italiano");
+  const [badge3Title, setBadge3Title] = useState("Embalagem Especial FEMMI");
+  const [badge3Desc, setBadge3Desc] = useState("Suas peças enviadas em embalagem exclusiva pronta para presentear");
   const [footerCopyright, setFooterCopyright] = useState("© 2026 Femmijoias Premium. Todos os direitos reservados | femmijoias.com.br");
 
   const [isLoadingSettings, setIsLoadingSettings] = useState(false);
