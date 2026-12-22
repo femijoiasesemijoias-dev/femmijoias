@@ -22,7 +22,22 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const { name, price, description, sku, categoryName, image, images, videoUrl, stock, variants } = await req.json();
+    const {
+      name,
+      price,
+      description,
+      sku,
+      categoryName,
+      image,
+      images,
+      videoUrl,
+      stock,
+      variants,
+      weightGrams,
+      heightCm,
+      widthCm,
+      lengthCm,
+    } = await req.json();
 
     const imagesArray = Array.isArray(images) 
       ? images.filter(url => typeof url === "string" && url.trim() !== "") 
@@ -56,6 +71,10 @@ export async function POST(req: Request) {
     }
 
     const initialStock = stock !== undefined && stock !== "" ? Number(stock) : 10;
+    const parsedWeight = Math.max(10, Math.round(Number(weightGrams) || 50));
+    const parsedHeight = Math.max(1, Number(heightCm) || 3);
+    const parsedWidth = Math.max(10, Number(widthCm) || 12);
+    const parsedLength = Math.max(15, Number(lengthCm) || 16);
 
     // Cria o produto e vincula à categoria
     const product = await prisma.product.create({
@@ -67,6 +86,10 @@ export async function POST(req: Request) {
         categoryId: category.id,
         stock: initialStock,
         videoUrl: typeof videoUrl === "string" && videoUrl.trim() ? videoUrl.trim() : null,
+        weightGrams: parsedWeight,
+        heightCm: parsedHeight,
+        widthCm: parsedWidth,
+        lengthCm: parsedLength,
         isNew: true
       }
     });
@@ -114,7 +137,22 @@ export async function POST(req: Request) {
 
 export async function PUT(req: Request) {
   try {
-    const { id, name, price, description, sku, categoryName, images, videoUrl, stock, variants } = await req.json();
+    const {
+      id,
+      name,
+      price,
+      description,
+      sku,
+      categoryName,
+      images,
+      videoUrl,
+      stock,
+      variants,
+      weightGrams,
+      heightCm,
+      widthCm,
+      lengthCm,
+    } = await req.json();
 
     if (!id || !name || !price || !description || !sku || !categoryName || !Array.isArray(images) || images.length === 0) {
       return NextResponse.json({ error: "Todos os campos e pelo menos uma imagem são obrigatórios para alteração." }, { status: 400 });
@@ -144,6 +182,10 @@ export async function PUT(req: Request) {
     }
 
     const targetStock = stock !== undefined && stock !== "" ? Number(stock) : 0;
+    const parsedWeight = Math.max(10, Math.round(Number(weightGrams) || 50));
+    const parsedHeight = Math.max(1, Number(heightCm) || 3);
+    const parsedWidth = Math.max(10, Number(widthCm) || 12);
+    const parsedLength = Math.max(15, Number(lengthCm) || 16);
 
     // Atualiza o produto no banco
     const product = await prisma.product.update({
@@ -155,7 +197,11 @@ export async function PUT(req: Request) {
         sku,
         categoryId: category.id,
         stock: targetStock,
-        videoUrl: typeof videoUrl === "string" && videoUrl.trim() ? videoUrl.trim() : null
+        videoUrl: typeof videoUrl === "string" && videoUrl.trim() ? videoUrl.trim() : null,
+        weightGrams: parsedWeight,
+        heightCm: parsedHeight,
+        widthCm: parsedWidth,
+        lengthCm: parsedLength,
       }
     });
 

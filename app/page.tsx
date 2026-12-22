@@ -386,17 +386,35 @@ export default function Home() {
 
   const cartTotalCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
+  // Normaliza texto (sem acento e minúsculo) para comparar filtros de categoria
+  const normalizeText = (str: string) =>
+    str
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim();
+
+  const CATEGORY_ALIASES: Record<string, string[]> = {
+    aneis: ["aneis", "anel"],
+    colares: ["colares", "colar"],
+    brincos: ["brincos", "brinco"],
+    pulseiras: ["pulseiras", "pulseira"],
+  };
+
   // Produtos filtrados e ordenados para a vitrine
   const displayedProducts = React.useMemo(() => {
     const base =
       selectedCategoryFilter === "TODOS"
         ? [...products]
-        : products.filter(
-            (p) =>
-              (p.category?.name || "").toLowerCase() ===
-                selectedCategoryFilter.toLowerCase() ||
-              p.name.toLowerCase().includes(selectedCategoryFilter.toLowerCase())
-          );
+        : products.filter((p) => {
+            const target = normalizeText(selectedCategoryFilter);
+            const aliases = CATEGORY_ALIASES[target] || [target];
+            const catName = normalizeText(p.category?.name || "");
+            const prodName = normalizeText(p.name || "");
+            return aliases.some(
+              (a) => catName === a || catName.includes(a) || prodName.includes(a)
+            );
+          });
 
     if (sortBy === "price_asc") {
       base.sort((a, b) => a.price - b.price);
@@ -407,10 +425,10 @@ export default function Home() {
   }, [products, selectedCategoryFilter, sortBy]);
 
   const STYLE_CARDS = [
-    { label: "Anéis", img: "/ring_gold.png", filter: "Anel" },
-    { label: "Colares", img: "/necklace_emerald.png", filter: "Colar" },
-    { label: "Brincos", img: "/earrings_pearl.png", filter: "Brinco" },
-    { label: "Pulseiras", img: "/bracelet_minimal.png", filter: "Pulseira" },
+    { label: "Anéis", img: "/ring_gold.png", filter: "Anéis" },
+    { label: "Colares", img: "/necklace_emerald.png", filter: "Colares" },
+    { label: "Brincos", img: "/earrings_pearl.png", filter: "Brincos" },
+    { label: "Pulseiras", img: "/bracelet_minimal.png", filter: "Pulseiras" },
   ];
 
   return (
@@ -783,18 +801,18 @@ export default function Home() {
               >
                 Todas as Peças ({products.length})
               </button>
-              {["Anel", "Colar", "Brinco", "Pulseira"].map((tag) => (
+              {["Anéis", "Colares", "Brincos", "Pulseiras"].map((catLabel) => (
                 <button
-                  key={tag}
+                  key={catLabel}
                   type="button"
-                  onClick={() => setSelectedCategoryFilter(tag)}
+                  onClick={() => setSelectedCategoryFilter(catLabel)}
                   className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                    selectedCategoryFilter === tag
+                    selectedCategoryFilter === catLabel
                       ? "bg-stone-950 text-white dark:bg-brand-gold dark:text-stone-950"
                       : "bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300 hover:border-brand-gold"
                   }`}
                 >
-                  {tag}s
+                  {catLabel}
                 </button>
               ))}
               {categories

@@ -45,10 +45,10 @@ function buildPackageDimensions(products: ShippingProduct[]) {
     0
   );
   // Dimensões mínimas exigidas pelos Correios (PAC / SEDEX / Mini Envios)
-  const height = Math.max(2, ...products.map((p) => p.heightCm || 2));
-  const width = Math.max(11, ...products.map((p) => p.widthCm || 11));
-  const length = Math.max(16, ...products.map((p) => p.lengthCm || 16));
-  const weight = Number(Math.max(totalWeightKg, 0.1).toFixed(3));
+  const height = Math.max(1, ...products.map((p) => p.heightCm || 3));
+  const width = Math.max(10, ...products.map((p) => p.widthCm || 12));
+  const length = Math.max(15, ...products.map((p) => p.lengthCm || 16));
+  const weight = Number(Math.max(totalWeightKg, 0.05).toFixed(3));
 
   return { height, width, length, weight };
 }

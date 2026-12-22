@@ -62,6 +62,10 @@ interface Product {
   category: Category;
   images: ProductImage[];
   videoUrl?: string | null;
+  weightGrams?: number;
+  heightCm?: number;
+  widthCm?: number;
+  lengthCm?: number;
   variants?: {
     id: string;
     name: string;
@@ -96,14 +100,79 @@ export default function AdminPage() {
     | "settings"
   >("dashboard");
   
+  // Categorias padrão da FEMMI (unidas às categorias já existentes no banco)
+  const DEFAULT_CATEGORIES = [
+    "Anéis",
+    "Colares",
+    "Brincos",
+    "Pulseiras",
+    "Conjuntos",
+    "Tornozeleiras",
+    "Pingentes",
+    "Prata 925",
+  ];
+
+  // Máscaras de formulário
+  const formatBRLMask = (raw: string): string => {
+    const digits = raw.replace(/\D/g, "");
+    if (!digits) return "";
+    const cents = parseInt(digits, 10) / 100;
+    return cents.toLocaleString("pt-BR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  };
+
+  const formatNumberToBRL = (val: number | string | undefined): string => {
+    const num = Number(val);
+    if (!Number.isFinite(num) || num <= 0) return "";
+    return num.toLocaleString("pt-BR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  };
+
+  const parseBRLToNumber = (masked: string): number => {
+    if (!masked) return 0;
+    const normalized = masked.replace(/\./g, "").replace(",", ".").replace(/[^\d.-]/g, "");
+    const num = Number(normalized);
+    return Number.isFinite(num) ? num : 0;
+  };
+
+  const maskSKU = (raw: string): string =>
+    raw
+      .toUpperCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^A-Z0-9-]/g, "");
+
+  const maskInteger = (raw: string): string => raw.replace(/\D/g, "");
+
+  const maskDecimal = (raw: string): string => {
+    const cleaned = raw.replace(/[^0-9.,]/g, "").replace(".", ",");
+    const parts = cleaned.split(",");
+    return parts.length > 2 ? `${parts[0]},${parts.slice(1).join("")}` : cleaned;
+  };
+
+  const parseDecimal = (val: string, fallback: number): number => {
+    const num = Number(val.replace(",", "."));
+    return Number.isFinite(num) && num > 0 ? num : fallback;
+  };
+
   // Product Form states
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [sku, setSku] = useState("");
   const [price, setPrice] = useState("");
-  const [categoryName, setCategoryName] = useState("");
+  const [categoryName, setCategoryName] = useState("Anéis");
+  const [isCustomCategory, setIsCustomCategory] = useState(false);
   const [description, setDescription] = useState("");
   const [stock, setStock] = useState("10"); // Quantidade de estoque editável (padrão 10)
+  // Dimensões para cálculo de frete (SuperFrete & Melhor Envio — padrão caixinha Mini Envios)
+  const [weightGrams, setWeightGrams] = useState("50");
+  const [heightCm, setHeightCm] = useState("3");
+  const [widthCm, setWidthCm] = useState("12");
+  const [lengthCm, setLengthCm] = useState("16");
   const [productVariants, setProductVariants] = useState<
     { name: string; value: string; priceAdjustment: string }[]
   >([]);
@@ -446,9 +515,10 @@ export default function AdminPage() {
       const data = await response.json();
 
       setName(data.name || "");
-      setPrice(data.price ? String(data.price) : "");
-      setCategoryName(data.category || "");
-      setSku(data.sku || "");
+      setPrice(data.price ? formatNumberToBRL(data.price) : "");
+      setCategoryName(data.category || "Anéis");
+      setIsCustomCategory(false);
+      setSku(data.sku ? maskSKU(String(data.sku)) : "");
       setDescription(data.description || "");
 
       setMessage({ 
@@ -517,16 +587,21 @@ export default function AdminPage() {
   const startEditingProduct = (prod: Product) => {
     setEditingProductId(prod.id);
     setName(prod.name);
-    setSku(prod.sku);
-    setPrice(String(prod.price));
-    setCategoryName(prod.category?.name || "");
+    setSku(maskSKU(prod.sku));
+    setPrice(formatNumberToBRL(prod.price));
+    setCategoryName(prod.category?.name || "Anéis");
+    setIsCustomCategory(false);
     setDescription(prod.description);
     setStock(String(prod.stock));
+    setWeightGrams(String(prod.weightGrams || 50));
+    setHeightCm(String(prod.heightCm || 3).replace(".", ","));
+    setWidthCm(String(prod.widthCm || 12).replace(".", ","));
+    setLengthCm(String(prod.lengthCm || 16).replace(".", ","));
     setProductVariants(
       (prod.variants || []).map((v) => ({
         name: v.name,
         value: v.value,
-        priceAdjustment: String(v.priceAdjustment || 0),
+        priceAdjustment: v.priceAdjustment ? formatNumberToBRL(v.priceAdjustment) : "",
       }))
     );
     
@@ -546,9 +621,14 @@ export default function AdminPage() {
     setName("");
     setSku("");
     setPrice("");
-    setCategoryName("");
+    setCategoryName("Anéis");
+    setIsCustomCategory(false);
     setDescription("");
     setStock("10");
+    setWeightGrams("50");
+    setHeightCm("3");
+    setWidthCm("12");
+    setLengthCm("16");
     setProductVariants([]);
     setImage1("");
     setImage1Name("");
@@ -562,8 +642,9 @@ export default function AdminPage() {
   // Submete cadastro ou edição do produto
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !sku || !price || !categoryName || !description || !image1) {
-      setMessage({ type: "error", text: "Por favor, preencha todos os campos e adicione ao menos a imagem de capa." });
+    const numericPrice = parseBRLToNumber(price);
+    if (!name || !sku || numericPrice <= 0 || !categoryName.trim() || !description || !image1) {
+      setMessage({ type: "error", text: "Por favor, preencha todos os campos obrigatórios (incluindo preço válido) e adicione ao menos a imagem de capa." });
       return;
     }
 
@@ -579,11 +660,17 @@ export default function AdminPage() {
         .map((v) => ({
           name: v.name.trim(),
           value: v.value.trim(),
-          priceAdjustment: Number(v.priceAdjustment) || 0,
+          priceAdjustment: parseBRLToNumber(v.priceAdjustment),
         }));
+      const shippingDimensions = {
+        weightGrams: Math.max(10, parseInt(weightGrams, 10) || 50),
+        heightCm: Math.max(1, parseDecimal(heightCm, 3)),
+        widthCm: Math.max(10, parseDecimal(widthCm, 12)),
+        lengthCm: Math.max(15, parseDecimal(lengthCm, 16)),
+      };
       const payload = editingProductId 
-        ? { id: editingProductId, name, sku, price: Number(price), categoryName, description, images: activeImages, videoUrl: productVideoUrl.trim() || null, stock: Number(stock), variants: cleanVariants }
-        : { name, sku, price: Number(price), categoryName, description, images: activeImages, videoUrl: productVideoUrl.trim() || null, stock: Number(stock), variants: cleanVariants };
+        ? { id: editingProductId, name, sku: maskSKU(sku), price: numericPrice, categoryName: categoryName.trim(), description, images: activeImages, videoUrl: productVideoUrl.trim() || null, stock: parseInt(stock, 10) || 0, variants: cleanVariants, ...shippingDimensions }
+        : { name, sku: maskSKU(sku), price: numericPrice, categoryName: categoryName.trim(), description, images: activeImages, videoUrl: productVideoUrl.trim() || null, stock: parseInt(stock, 10) || 0, variants: cleanVariants, ...shippingDimensions };
 
       const response = await fetch("/api/admin/products", {
         method,
@@ -1260,70 +1347,239 @@ export default function AdminPage() {
                       <input 
                         type="text" 
                         required
-                        placeholder="Ex: AN-EDEN-01"
+                        placeholder="Ex: BR-ARG-01"
                         value={sku}
-                        onChange={(e) => setSku(e.target.value)}
-                        className="w-full bg-white border border-stone-300 px-3.5 py-2.5 rounded text-xs focus:outline-none focus:border-brand-gold dark:bg-stone-950/40 dark:border-stone-850 dark:text-white"
+                        onChange={(e) => setSku(maskSKU(e.target.value))}
+                        className="w-full bg-white border border-stone-300 px-3.5 py-2.5 rounded text-xs uppercase font-mono focus:outline-none focus:border-brand-gold dark:bg-stone-950/40 dark:border-stone-850 dark:text-white"
                       />
                     </div>
 
-                    {/* Categoria */}
+                    {/* Categoria (Select autopreenchido + opção de nova categoria) */}
                     <div className="space-y-1.5">
                       <label className="text-xs font-semibold text-stone-700 dark:text-stone-350">
                         Categoria <span className="text-red-500">*</span>
                       </label>
-                      <input 
-                        type="text" 
-                        required
-                        placeholder="Ex: Anéis, Colares, Brincos, Pulseiras"
-                        value={categoryName}
-                        onChange={(e) => setCategoryName(e.target.value)}
-                        className="w-full bg-white border border-stone-300 px-3.5 py-2.5 rounded text-xs focus:outline-none focus:border-brand-gold dark:bg-stone-950/40 dark:border-stone-850 dark:text-white"
-                        list="categories-list"
-                      />
-                      <datalist id="categories-list">
-                        <option value="Anéis" />
-                        <option value="Colares" />
-                        <option value="Brincos" />
-                        <option value="Pulseiras" />
-                      </datalist>
+                      {!isCustomCategory ? (
+                        <select
+                          required
+                          value={categoryName}
+                          onChange={(e) => {
+                            if (e.target.value === "__NEW__") {
+                              setIsCustomCategory(true);
+                              setCategoryName("");
+                            } else {
+                              setCategoryName(e.target.value);
+                            }
+                          }}
+                          className="w-full bg-white border border-stone-300 px-3.5 py-2.5 rounded text-xs focus:outline-none focus:border-brand-gold dark:bg-stone-950/40 dark:border-stone-850 dark:text-white"
+                        >
+                          {Array.from(
+                            new Set([
+                              ...DEFAULT_CATEGORIES,
+                              ...productsList.map((p) => p.category?.name).filter(Boolean) as string[],
+                              ...(categoryName && !DEFAULT_CATEGORIES.includes(categoryName) ? [categoryName] : []),
+                            ])
+                          ).map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
+                          <option value="__NEW__">+ Criar nova categoria...</option>
+                        </select>
+                      ) : (
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            required
+                            placeholder="Digite a nova categoria"
+                            value={categoryName}
+                            onChange={(e) => setCategoryName(e.target.value)}
+                            className="flex-1 bg-white border border-stone-300 px-3.5 py-2.5 rounded text-xs focus:outline-none focus:border-brand-gold dark:bg-stone-950/40 dark:border-stone-850 dark:text-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsCustomCategory(false);
+                              setCategoryName("Anéis");
+                            }}
+                            className="px-2.5 text-[11px] font-semibold text-stone-500 hover:text-stone-900 border border-stone-300 rounded cursor-pointer"
+                          >
+                            Voltar
+                          </button>
+                        </div>
+                      )}
                     </div>
 
-                    {/* Preço */}
+                    {/* Preço (com máscara monetária R$ 0,00) */}
                     <div className="space-y-1.5">
                       <label className="text-xs font-semibold text-stone-700 dark:text-stone-350">
                         Preço (R$) <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
-                        <span className="absolute left-3 top-3 text-xs text-stone-400">R$</span>
+                        <span className="absolute left-3 top-2.5 text-xs font-semibold text-stone-400">R$</span>
                         <input 
-                          type="number" 
-                          step="0.01"
+                          type="text"
+                          inputMode="numeric"
                           required
                           placeholder="0,00"
                           value={price}
-                          onChange={(e) => setPrice(e.target.value)}
-                          className="w-full bg-white border border-stone-300 pl-8 pr-3 py-2.5 rounded text-xs focus:outline-none focus:border-brand-gold dark:bg-stone-950/40 dark:border-stone-850 dark:text-white"
+                          onChange={(e) => setPrice(formatBRLMask(e.target.value))}
+                          className="w-full bg-white border border-stone-300 pl-9 pr-3 py-2.5 rounded text-xs font-medium focus:outline-none focus:border-brand-gold dark:bg-stone-950/40 dark:border-stone-850 dark:text-white"
                         />
                       </div>
                     </div>
 
-                    {/* Quantidade em Estoque (Controle de Estoque real adicionado) */}
+                    {/* Quantidade em Estoque (somente inteiros) */}
                     <div className="space-y-1.5 md:col-span-2">
                       <label className="text-xs font-semibold text-stone-700 dark:text-stone-355 flex items-center gap-1">
                         <Hash className="h-3.5 w-3.5 text-brand-gold" /> Quantidade Inicial em Estoque <span className="text-red-500">*</span>
                       </label>
                       <input 
-                        type="number" 
-                        min="0"
+                        type="text"
+                        inputMode="numeric"
                         required
                         placeholder="Ex: 10"
                         value={stock}
-                        onChange={(e) => setStock(e.target.value)}
+                        onChange={(e) => setStock(maskInteger(e.target.value))}
                         className="w-full bg-white border border-stone-300 px-3.5 py-2.5 rounded text-xs focus:outline-none focus:border-brand-gold dark:bg-stone-950/40 dark:border-stone-850 dark:text-white"
                       />
                     </div>
 
+                  </div>
+
+                  {/* Peso e Dimensões para Cálculo de Frete (SuperFrete & Melhor Envio) */}
+                  <div className="rounded-lg border border-stone-200/80 dark:border-stone-800 bg-[#faf7f2] dark:bg-stone-950/30 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-xs font-semibold text-stone-800 dark:text-stone-200 block">
+                          Peso e Dimensões da Embalagem (Frete SuperFrete &amp; Melhor Envio)
+                        </span>
+                        <span className="text-[10px] text-stone-500">
+                          Usado na cotação real de Mini Envios, PAC e SEDEX no checkout.
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWeightGrams("50");
+                            setHeightCm("3");
+                            setWidthCm("12");
+                            setLengthCm("16");
+                          }}
+                          className="rounded border border-brand-gold/40 bg-white px-2 py-1 text-[10px] font-semibold text-stone-700 hover:border-brand-gold hover:text-brand-gold transition-colors cursor-pointer"
+                        >
+                          Caixinha Mini Envios (50g)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWeightGrams("150");
+                            setHeightCm("4");
+                            setWidthCm("15");
+                            setLengthCm("20");
+                          }}
+                          className="rounded border border-stone-300 bg-white px-2 py-1 text-[10px] font-semibold text-stone-600 hover:border-brand-gold hover:text-brand-gold transition-colors cursor-pointer"
+                        >
+                          Caixa Média (150g)
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-stone-700 block">
+                          Peso (g) <span className="text-red-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            required
+                            placeholder="50"
+                            value={weightGrams}
+                            onChange={(e) => setWeightGrams(maskInteger(e.target.value))}
+                            className="w-full bg-white border border-stone-300 pl-3 pr-7 py-2 rounded text-xs focus:outline-none focus:border-brand-gold"
+                          />
+                          <span className="absolute right-2.5 top-2 text-[11px] text-stone-400">g</span>
+                        </div>
+                        <span className="text-[10px] text-stone-400 block">
+                          = {((parseInt(weightGrams, 10) || 0) / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} kg
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-stone-700 block">
+                          Altura (cm) <span className="text-red-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            required
+                            placeholder="3"
+                            value={heightCm}
+                            onChange={(e) => setHeightCm(maskDecimal(e.target.value))}
+                            className="w-full bg-white border border-stone-300 pl-3 pr-8 py-2 rounded text-xs focus:outline-none focus:border-brand-gold"
+                          />
+                          <span className="absolute right-2.5 top-2 text-[11px] text-stone-400">cm</span>
+                        </div>
+                        <span className="text-[10px] text-stone-400 block">Mín. 1 cm</span>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-stone-700 block">
+                          Largura (cm) <span className="text-red-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            required
+                            placeholder="12"
+                            value={widthCm}
+                            onChange={(e) => setWidthCm(maskDecimal(e.target.value))}
+                            className="w-full bg-white border border-stone-300 pl-3 pr-8 py-2 rounded text-xs focus:outline-none focus:border-brand-gold"
+                          />
+                          <span className="absolute right-2.5 top-2 text-[11px] text-stone-400">cm</span>
+                        </div>
+                        <span className="text-[10px] text-stone-400 block">Mín. 10 cm</span>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-stone-700 block">
+                          Comprimento (cm) <span className="text-red-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            required
+                            placeholder="16"
+                            value={lengthCm}
+                            onChange={(e) => setLengthCm(maskDecimal(e.target.value))}
+                            className="w-full bg-white border border-stone-300 pl-3 pr-8 py-2 rounded text-xs focus:outline-none focus:border-brand-gold"
+                          />
+                          <span className="absolute right-2.5 top-2 text-[11px] text-stone-400">cm</span>
+                        </div>
+                        <span className="text-[10px] text-stone-400 block">Mín. 15 cm</span>
+                      </div>
+                    </div>
+
+                    {(() => {
+                      const w = parseInt(weightGrams, 10) || 0;
+                      const h = parseDecimal(heightCm, 0);
+                      const wd = parseDecimal(widthCm, 0);
+                      const l = parseDecimal(lengthCm, 0);
+                      const isMiniEnvios = w <= 300 && h <= 4 && wd <= 16 && l <= 24;
+                      return (
+                        <p className={`text-[10px] font-medium ${isMiniEnvios ? "text-emerald-700" : "text-amber-700"}`}>
+                          {isMiniEnvios
+                            ? "✓ Dentro do padrão Correios Mini Envios (até 300g e 4×16×24cm) — frete mais econômico ativo!"
+                            : "ℹ Acima do limite do Mini Envios (300g ou 4×16×24cm) — será cotado via PAC e SEDEX."}
+                        </p>
+                      );
+                    })()}
                   </div>
 
                   {/* Variantes (Tamanhos / Banhos — Opcional) */}
@@ -1342,7 +1598,7 @@ export default function AdminPage() {
                         onClick={() =>
                           setProductVariants((prev) => [
                             ...prev,
-                            { name: "Tamanho", value: "", priceAdjustment: "0" },
+                            { name: "Tamanho", value: "", priceAdjustment: "" },
                           ])
                         }
                         className="inline-flex items-center gap-1 rounded bg-stone-950 text-white dark:bg-brand-gold dark:text-stone-950 px-2.5 py-1.5 text-[10px] font-bold hover:bg-brand-gold hover:text-white transition-colors cursor-pointer"
@@ -1378,14 +1634,14 @@ export default function AdminPage() {
                               className="col-span-4 bg-white border border-stone-300 px-2.5 py-1.5 rounded text-xs dark:bg-stone-900 dark:border-stone-700 dark:text-white"
                             />
                             <input
-                              type="number"
-                              step="0.01"
-                              placeholder="+ R$"
+                              type="text"
+                              inputMode="numeric"
+                              placeholder="+ R$ 0,00"
                               value={variant.priceAdjustment}
                               onChange={(e) =>
                                 setProductVariants((prev) =>
                                   prev.map((v, i) =>
-                                    i === idx ? { ...v, priceAdjustment: e.target.value } : v
+                                    i === idx ? { ...v, priceAdjustment: formatBRLMask(e.target.value) } : v
                                   )
                                 )
                               }
