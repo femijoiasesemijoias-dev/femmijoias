@@ -6,7 +6,8 @@ const PatchBannerSchema = z.object({
   id: z.string().uuid("ID de banner inválido."),
   title: z.string().trim().min(1).max(160).optional(),
   subtitle: z.string().trim().max(400).optional().nullable(),
-  imageUrl: z.string().trim().min(1).optional(),
+  imageUrl: z.string().trim().optional(),
+  videoUrl: z.string().trim().max(1000).optional().nullable(),
   linkUrl: z.string().trim().max(300).optional().nullable(),
   isActive: z.boolean().optional(),
 });
@@ -25,11 +26,14 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const { title, subtitle, imageUrl, linkUrl, isActive } = await req.json();
+    const { title, subtitle, imageUrl, videoUrl, linkUrl, isActive } = await req.json();
 
-    if (!title || !imageUrl) {
+    const cleanImage = typeof imageUrl === "string" ? imageUrl.trim() : "";
+    const cleanVideo = typeof videoUrl === "string" ? videoUrl.trim() : "";
+
+    if (!title || (!cleanImage && !cleanVideo)) {
       return NextResponse.json(
-        { error: "Título e imagem são obrigatórios para o banner." },
+        { error: "Título e ao menos uma imagem ou vídeo são obrigatórios para o banner." },
         { status: 400 }
       );
     }
@@ -38,7 +42,8 @@ export async function POST(req: Request) {
       data: {
         title,
         subtitle: subtitle || null,
-        imageUrl,
+        imageUrl: cleanImage,
+        videoUrl: cleanVideo || null,
         linkUrl: linkUrl || "#destaques",
         isActive: isActive !== undefined ? Boolean(isActive) : true,
       },
@@ -62,7 +67,7 @@ export async function PATCH(req: Request) {
       );
     }
 
-    const { id, title, subtitle, imageUrl, linkUrl, isActive } = parsed.data;
+    const { id, title, subtitle, imageUrl, videoUrl, linkUrl, isActive } = parsed.data;
 
     const banner = await prisma.banner.update({
       where: { id },
@@ -70,6 +75,7 @@ export async function PATCH(req: Request) {
         ...(title !== undefined ? { title } : {}),
         ...(subtitle !== undefined ? { subtitle } : {}),
         ...(imageUrl !== undefined ? { imageUrl } : {}),
+        ...(videoUrl !== undefined ? { videoUrl: videoUrl || null } : {}),
         ...(linkUrl !== undefined ? { linkUrl: linkUrl || "#destaques" } : {}),
         ...(isActive !== undefined ? { isActive } : {}),
       },

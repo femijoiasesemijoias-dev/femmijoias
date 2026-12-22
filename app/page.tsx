@@ -37,6 +37,7 @@ import ContactModal from "@/components/ContactModal";
 import QuickViewModal from "@/components/QuickViewModal";
 import InstagramFeed from "@/components/InstagramFeed";
 import FooterTrustBar from "@/components/FooterTrustBar";
+import MediaVideo, { VideoBadge } from "@/components/MediaVideo";
 
 interface ProductImage {
   id: string;
@@ -58,6 +59,7 @@ interface DBProduct {
   stock: number;
   category: Category;
   images: ProductImage[];
+  videoUrl?: string | null;
 }
 
 interface Banner {
@@ -65,6 +67,7 @@ interface Banner {
   title: string;
   subtitle: string | null;
   imageUrl: string;
+  videoUrl?: string | null;
   linkUrl: string | null;
   isActive: boolean;
 }
@@ -620,7 +623,7 @@ export default function Home() {
                 </motion.div>
               </div>
 
-              {/* Imagem do Slide */}
+              {/* Mídia do Slide (Vídeo ou Imagem) */}
               <div className="relative mx-auto w-full max-w-md lg:max-w-none">
                 <motion.div 
                   initial={{ opacity: 0, scale: 0.97 }}
@@ -628,14 +631,25 @@ export default function Home() {
                   transition={{ duration: 0.6 }}
                   className="aspect-[16/10] lg:aspect-[4/3] overflow-hidden rounded-xl bg-stone-200 shadow-2xl relative border border-stone-200/50 dark:border-stone-800/50"
                 >
-                  <Image 
-                    src={activeBanners[currentSlide].imageUrl}
-                    alt={activeBanners[currentSlide].title}
-                    fill
-                    className="object-cover object-center"
-                    priority
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent" />
+                  {activeBanners[currentSlide].videoUrl ? (
+                    <MediaVideo
+                      url={activeBanners[currentSlide].videoUrl!}
+                      poster={activeBanners[currentSlide].imageUrl || undefined}
+                      mode="banner"
+                      title={activeBanners[currentSlide].title}
+                    />
+                  ) : (
+                    <>
+                      <Image 
+                        src={activeBanners[currentSlide].imageUrl}
+                        alt={activeBanners[currentSlide].title}
+                        fill
+                        className="object-cover object-center"
+                        priority
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent" />
+                    </>
+                  )}
                 </motion.div>
               </div>
             </motion.div>
@@ -863,6 +877,11 @@ export default function Home() {
                       fill
                       className="object-cover object-center transition-transform duration-700 group-hover:scale-105"
                     />
+                    {product.videoUrl && (
+                      <div className="absolute top-3 left-3 z-20 pointer-events-none">
+                        <VideoBadge />
+                      </div>
+                    )}
 
                     {/* Botão Hover Quick View */}
                     <div 

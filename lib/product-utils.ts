@@ -21,6 +21,7 @@ export interface ProductDetailData {
     slug: string;
   };
   images: { id: string; url: string }[];
+  videoUrl?: string | null;
   variants: {
     id: string;
     name: string;

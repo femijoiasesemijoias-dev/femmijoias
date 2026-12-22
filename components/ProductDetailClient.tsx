@@ -19,10 +19,12 @@ import {
   X,
   Share2,
   ArrowLeft,
+  Play,
 } from "lucide-react";
 import CartDrawer from "@/components/CartDrawer";
 import CheckoutModal from "@/components/CheckoutModal";
 import ProductReviews from "@/components/ProductReviews";
+import MediaVideo from "@/components/MediaVideo";
 import { trackEvent } from "@/analytics/pixel";
 import { trackStoreEvent } from "@/lib/analytics";
 import {
@@ -73,7 +75,24 @@ export default function ProductDetailClient({
       ? product.images
       : [{ id: "fallback", url: "/ring_gold.png" }];
 
+  const mediaItems = useMemo(() => {
+    const list: { id: string; type: "image" | "video"; url: string }[] = images.map((img) => ({
+      id: img.id,
+      type: "image",
+      url: img.url,
+    }));
+    if (product.videoUrl && product.videoUrl.trim()) {
+      list.push({
+        id: "product-video",
+        type: "video",
+        url: product.videoUrl.trim(),
+      });
+    }
+    return list;
+  }, [images, product.videoUrl]);
+
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const activeMedia = mediaItems[activeImageIndex] || mediaItems[0];
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
@@ -356,22 +375,33 @@ export default function ProductDetailClient({
             <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800">
               <AnimatePresence mode="wait">
                 <motion.div
-                  key={activeImageIndex}
+                  key={activeMedia.id}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.25 }}
-                  onClick={() => setIsLightboxOpen(true)}
-                  className="relative w-full h-full cursor-zoom-in"
+                  onClick={() => {
+                    if (activeMedia.type === "image") setIsLightboxOpen(true);
+                  }}
+                  className={`relative w-full h-full ${activeMedia.type === "image" ? "cursor-zoom-in" : ""}`}
                 >
-                  <Image
-                    src={images[activeImageIndex].url}
-                    alt={product.name}
-                    fill
-                    priority
-                    sizes="(max-width: 1024px) 100vw, 58vw"
-                    className="object-cover object-center"
-                  />
+                  {activeMedia.type === "video" ? (
+                    <MediaVideo
+                      url={activeMedia.url}
+                      poster={images[0]?.url}
+                      mode="product"
+                      title={product.name}
+                    />
+                  ) : (
+                    <Image
+                      src={activeMedia.url}
+                      alt={product.name}
+                      fill
+                      priority
+                      sizes="(max-width: 1024px) 100vw, 58vw"
+                      className="object-cover object-center"
+                    />
+                  )}
                 </motion.div>
               </AnimatePresence>
 
@@ -404,21 +434,21 @@ export default function ProductDetailClient({
                 <span className="hidden sm:inline">{copiedLink ? "Link copiado!" : "Compartilhar"}</span>
               </button>
 
-              {images.length > 1 && (
+              {mediaItems.length > 1 && (
                 <>
                   <button
                     onClick={() =>
-                      setActiveImageIndex((prev) => (prev - 1 + images.length) % images.length)
+                      setActiveImageIndex((prev) => (prev - 1 + mediaItems.length) % mediaItems.length)
                     }
                     className="absolute left-3 top-1/2 -translate-y-1/2 z-10 rounded-full bg-white/85 dark:bg-stone-900/85 p-2 shadow hover:text-brand-gold transition-colors cursor-pointer"
-                    aria-label="Foto anterior"
+                    aria-label="Mídia anterior"
                   >
                     <ChevronLeft className="h-5 w-5" />
                   </button>
                   <button
-                    onClick={() => setActiveImageIndex((prev) => (prev + 1) % images.length)}
+                    onClick={() => setActiveImageIndex((prev) => (prev + 1) % mediaItems.length)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 z-10 rounded-full bg-white/85 dark:bg-stone-900/85 p-2 shadow hover:text-brand-gold transition-colors cursor-pointer"
-                    aria-label="Próxima foto"
+                    aria-label="Próxima mídia"
                   >
                     <ChevronRight className="h-5 w-5" />
                   </button>
@@ -426,12 +456,12 @@ export default function ProductDetailClient({
               )}
             </div>
 
-            {/* Miniaturas */}
-            {images.length > 1 && (
+            {/* Miniaturas (Fotos + Vídeo) */}
+            {mediaItems.length > 1 && (
               <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
-                {images.map((img, idx) => (
+                {mediaItems.map((media, idx) => (
                   <button
-                    key={img.id}
+                    key={media.id}
                     onClick={() => setActiveImageIndex(idx)}
                     className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
                       activeImageIndex === idx
@@ -439,7 +469,26 @@ export default function ProductDetailClient({
                         : "border-transparent opacity-70 hover:opacity-100"
                     }`}
                   >
-                    <Image src={img.url} alt={`${product.name} ${idx + 1}`} fill className="object-cover" />
+                    {media.type === "video" ? (
+                      <div className="relative w-full h-full bg-stone-900 flex flex-col items-center justify-center text-white">
+                        {images[0]?.url && (
+                          <Image
+                            src={images[0].url}
+                            alt={`Vídeo ${product.name}`}
+                            fill
+                            className="object-cover opacity-45"
+                          />
+                        )}
+                        <div className="relative z-10 flex flex-col items-center gap-1">
+                          <span className="h-8 w-8 rounded-full bg-brand-gold/95 text-white flex items-center justify-center shadow">
+                            <Play className="h-4 w-4 fill-current ml-0.5" />
+                          </span>
+                          <span className="text-[9px] font-bold uppercase tracking-wider">Vídeo</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <Image src={media.url} alt={`${product.name} ${idx + 1}`} fill className="object-cover" />
+                    )}
                   </button>
                 ))}
               </div>
@@ -769,7 +818,7 @@ export default function ProductDetailClient({
 
       {/* Lightbox Zoom */}
       <AnimatePresence>
-        {isLightboxOpen && (
+        {isLightboxOpen && activeMedia.type === "image" && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -786,7 +835,7 @@ export default function ProductDetailClient({
             </button>
             <div className="relative w-full max-w-3xl aspect-square">
               <Image
-                src={images[activeImageIndex].url}
+                src={activeMedia.url}
                 alt={product.name}
                 fill
                 className="object-contain"

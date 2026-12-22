@@ -22,7 +22,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const { name, price, description, sku, categoryName, image, images, stock, variants } = await req.json();
+    const { name, price, description, sku, categoryName, image, images, videoUrl, stock, variants } = await req.json();
 
     const imagesArray = Array.isArray(images) 
       ? images.filter(url => typeof url === "string" && url.trim() !== "") 
@@ -66,6 +66,7 @@ export async function POST(req: Request) {
         sku,
         categoryId: category.id,
         stock: initialStock,
+        videoUrl: typeof videoUrl === "string" && videoUrl.trim() ? videoUrl.trim() : null,
         isNew: true
       }
     });
@@ -113,7 +114,7 @@ export async function POST(req: Request) {
 
 export async function PUT(req: Request) {
   try {
-    const { id, name, price, description, sku, categoryName, images, stock, variants } = await req.json();
+    const { id, name, price, description, sku, categoryName, images, videoUrl, stock, variants } = await req.json();
 
     if (!id || !name || !price || !description || !sku || !categoryName || !Array.isArray(images) || images.length === 0) {
       return NextResponse.json({ error: "Todos os campos e pelo menos uma imagem são obrigatórios para alteração." }, { status: 400 });
@@ -153,7 +154,8 @@ export async function PUT(req: Request) {
         description,
         sku,
         categoryId: category.id,
-        stock: targetStock
+        stock: targetStock,
+        videoUrl: typeof videoUrl === "string" && videoUrl.trim() ? videoUrl.trim() : null
       }
     });
 

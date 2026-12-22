@@ -12,6 +12,7 @@ import AdminCouponsTab from "@/components/AdminCouponsTab";
 import AdminOrdersTab from "@/components/AdminOrdersTab";
 import AdminCustomersTab from "@/components/AdminCustomersTab";
 import AdminReviewsTab from "@/components/AdminReviewsTab";
+import MediaVideo from "@/components/MediaVideo";
 import { 
   Sparkles, 
   Upload, 
@@ -37,7 +38,8 @@ import {
   ExternalLink,
   LogOut,
   Power,
-  BarChart3
+  BarChart3,
+  Video
 } from "lucide-react";
 
 interface ProductImage {
@@ -59,6 +61,7 @@ interface Product {
   description: string;
   category: Category;
   images: ProductImage[];
+  videoUrl?: string | null;
   variants?: {
     id: string;
     name: string;
@@ -73,6 +76,7 @@ interface Banner {
   title: string;
   subtitle: string | null;
   imageUrl: string;
+  videoUrl?: string | null;
   linkUrl: string | null;
   isActive: boolean;
   createdAt: string;
@@ -104,17 +108,21 @@ export default function AdminPage() {
     { name: string; value: string; priceAdjustment: string }[]
   >([]);
   
-  // 4 Slots de imagem do produto
+  // 4 Slots de imagem + Vídeo opcional do produto
   const [image1, setImage1] = useState(""); // Capa (Obrigatória)
   const [image2, setImage2] = useState(""); 
   const [image3, setImage3] = useState(""); 
   const [image4, setImage4] = useState(""); 
+  const [productVideoUrl, setProductVideoUrl] = useState("");
+  const [isUploadingProductVideo, setIsUploadingProductVideo] = useState(false);
 
   // Banner Form states
   const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
   const [bannerTitle, setBannerTitle] = useState("");
   const [bannerSubtitle, setBannerSubtitle] = useState("");
   const [bannerImage, setBannerImage] = useState("");
+  const [bannerVideoUrl, setBannerVideoUrl] = useState("");
+  const [isUploadingBannerVideo, setIsUploadingBannerVideo] = useState(false);
   const [bannerLinkUrl, setBannerLinkUrl] = useState("#destaques");
   
   // File names for IA
@@ -255,6 +263,75 @@ export default function AdminPage() {
     }
   };
 
+  // Upload direto de vídeo (MP4 / WebM / MOV) para Supabase Storage via URL assinada
+  const handleVideoUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    target: "product" | "banner"
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (file.size > 50 * 1024 * 1024) {
+      setMessage({
+        type: "error",
+        text: "O vídeo excede 50 MB. Use um vídeo mais curto (5 a 20s) ou cole um link do YouTube Shorts / Vimeo.",
+      });
+      return;
+    }
+
+    const setUploading =
+      target === "product" ? setIsUploadingProductVideo : setIsUploadingBannerVideo;
+    const setUrl = target === "product" ? setProductVideoUrl : setBannerVideoUrl;
+
+    setUploading(true);
+    setMessage(null);
+
+    try {
+      const signRes = await fetch("/api/admin/upload-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: file.name,
+          contentType: file.type || "video/mp4",
+          size: file.size,
+          folder: target === "product" ? "products" : "banners",
+        }),
+      });
+
+      const signData = await signRes.json();
+      if (!signRes.ok) {
+        throw new Error(signData.error || "Não foi possível preparar o upload do vídeo.");
+      }
+
+      const putRes = await fetch(signData.uploadUrl, {
+        method: "PUT",
+        headers: {
+          "Content-Type": file.type || "video/mp4",
+        },
+        body: file,
+      });
+
+      if (!putRes.ok) {
+        throw new Error("Falha ao enviar o arquivo de vídeo para o servidor de mídia.");
+      }
+
+      setUrl(signData.publicUrl);
+      setMessage({
+        type: "success",
+        text: "Vídeo enviado com sucesso! Agora clique em salvar para publicar.",
+      });
+    } catch (err: any) {
+      console.error("Erro no upload de vídeo:", err);
+      setMessage({
+        type: "error",
+        text: err.message || "Erro ao enviar vídeo. Você também pode colar um link direto MP4, YouTube Shorts ou Vimeo.",
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   // Chama a API de IA Vision para autopreenchimento (Usa imagem1 como capa)
   const handleAIAnalyze = async () => {
     if (!image1) {
@@ -374,6 +451,7 @@ export default function AdminPage() {
     setImage2(prod.images?.[1]?.url || "");
     setImage3(prod.images?.[2]?.url || "");
     setImage4(prod.images?.[3]?.url || "");
+    setProductVideoUrl(prod.videoUrl || "");
 
     setMessage(null);
     window.scrollTo({ top: 0, behavior: "smooth" }); // Rola suavemente para o formulário
@@ -393,6 +471,7 @@ export default function AdminPage() {
     setImage2("");
     setImage3("");
     setImage4("");
+    setProductVideoUrl("");
     setMessage(null);
   };
 
@@ -419,8 +498,8 @@ export default function AdminPage() {
           priceAdjustment: Number(v.priceAdjustment) || 0,
         }));
       const payload = editingProductId 
-        ? { id: editingProductId, name, sku, price: Number(price), categoryName, description, images: activeImages, stock: Number(stock), variants: cleanVariants }
-        : { name, sku, price: Number(price), categoryName, description, images: activeImages, stock: Number(stock), variants: cleanVariants };
+        ? { id: editingProductId, name, sku, price: Number(price), categoryName, description, images: activeImages, videoUrl: productVideoUrl.trim() || null, stock: Number(stock), variants: cleanVariants }
+        : { name, sku, price: Number(price), categoryName, description, images: activeImages, videoUrl: productVideoUrl.trim() || null, stock: Number(stock), variants: cleanVariants };
 
       const response = await fetch("/api/admin/products", {
         method,
@@ -456,7 +535,8 @@ export default function AdminPage() {
     setEditingBannerId(b.id);
     setBannerTitle(b.title);
     setBannerSubtitle(b.subtitle || "");
-    setBannerImage(b.imageUrl);
+    setBannerImage(b.imageUrl || "");
+    setBannerVideoUrl(b.videoUrl || "");
     setBannerLinkUrl(b.linkUrl || "#destaques");
     setMessage(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -468,6 +548,7 @@ export default function AdminPage() {
     setBannerSubtitle("");
     setBannerImage("");
     setBannerImageName("");
+    setBannerVideoUrl("");
     setBannerLinkUrl("#destaques");
   };
 
@@ -494,8 +575,8 @@ export default function AdminPage() {
   // Submete cadastro ou edição de Banner
   const handleSaveBanner = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!bannerTitle || !bannerImage) {
-      setMessage({ type: "error", text: "Título e Imagem do Banner são obrigatórios." });
+    if (!bannerTitle || (!bannerImage.trim() && !bannerVideoUrl.trim())) {
+      setMessage({ type: "error", text: "Título e ao menos uma Imagem ou Vídeo do Banner são obrigatórios." });
       return;
     }
 
@@ -509,13 +590,15 @@ export default function AdminPage() {
             id: editingBannerId,
             title: bannerTitle,
             subtitle: bannerSubtitle || null,
-            imageUrl: bannerImage,
+            imageUrl: bannerImage.trim(),
+            videoUrl: bannerVideoUrl.trim() || null,
             linkUrl: bannerLinkUrl || "#destaques",
           }
         : {
             title: bannerTitle,
             subtitle: bannerSubtitle || undefined,
-            imageUrl: bannerImage,
+            imageUrl: bannerImage.trim(),
+            videoUrl: bannerVideoUrl.trim() || undefined,
             linkUrl: bannerLinkUrl || undefined,
           };
 
@@ -943,6 +1026,59 @@ export default function AdminPage() {
                       />
                     </div>
 
+                    {/* Vídeo da Joia (Opcional) */}
+                    <div className="space-y-2.5 border-t border-stone-100 pt-4 dark:border-stone-850">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[10px] font-bold uppercase tracking-wider text-stone-600 flex items-center gap-1.5">
+                          <Video className="h-3.5 w-3.5 text-brand-gold" /> Vídeo da Joia (Opcional)
+                        </label>
+                        {productVideoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setProductVideoUrl("")}
+                            className="text-[10px] font-semibold text-red-500 hover:underline cursor-pointer"
+                          >
+                            Remover vídeo
+                          </button>
+                        )}
+                      </div>
+
+                      {productVideoUrl ? (
+                        <div className="relative aspect-video rounded-lg overflow-hidden border border-stone-200 bg-black">
+                          <MediaVideo url={productVideoUrl} poster={image1 || undefined} mode="product" title="Prévia do vídeo da joia" />
+                        </div>
+                      ) : (
+                        <label className="flex items-center justify-center gap-2 border-2 border-dashed border-stone-250 rounded-lg p-3 bg-stone-50/70 hover:border-brand-gold/60 transition-colors cursor-pointer text-xs font-semibold text-stone-700">
+                          {isUploadingProductVideo ? (
+                            <>
+                              <div className="h-4 w-4 border-2 border-brand-gold/30 border-t-brand-gold rounded-full animate-spin" />
+                              Enviando vídeo...
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="h-4 w-4 text-brand-gold" />
+                              Enviar vídeo (.mp4, .webm, .mov — até 50MB)
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            accept="video/mp4,video/webm,video/quicktime"
+                            disabled={isUploadingProductVideo}
+                            onChange={(e) => handleVideoUpload(e, "product")}
+                            className="hidden"
+                          />
+                        </label>
+                      )}
+
+                      <input
+                        type="url"
+                        placeholder="Ou cole o link do vídeo (MP4, YouTube Shorts ou Vimeo)"
+                        value={productVideoUrl}
+                        onChange={(e) => setProductVideoUrl(e.target.value)}
+                        className="w-full bg-white border border-stone-300 px-3 py-1.5 rounded text-[11px] focus:outline-none focus:border-brand-gold dark:bg-stone-950/40 dark:border-stone-850 dark:text-white"
+                      />
+                    </div>
+
                     {/* Botão Autopreencher IA */}
                     <button
                       type="button"
@@ -1266,7 +1402,14 @@ export default function AdminPage() {
                             </span>
                           </td>
                           <td className="py-3 px-4 text-stone-500 text-center font-medium">
-                            {prod.images ? prod.images.length : 0} fotos
+                            <div className="flex flex-col items-center gap-1">
+                              <span>{prod.images ? prod.images.length : 0} fotos</span>
+                              {prod.videoUrl && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-brand-gold/15 text-brand-gold px-2 py-0.5 text-[9px] font-bold uppercase">
+                                  <Video className="h-2.5 w-2.5" /> + Vídeo
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="py-3 px-4 text-right font-bold text-stone-950 dark:text-white">
                             R$ {prod.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
@@ -1324,7 +1467,7 @@ export default function AdminPage() {
                   {/* Banner Image upload */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-stone-700 dark:text-stone-350">
-                      Foto do Banner <span className="text-red-500">*</span>
+                      Foto do Banner {bannerVideoUrl ? "(Capa / Opcional com vídeo)" : <span className="text-red-500">*</span>}
                     </label>
                     <div className="flex flex-col items-center justify-center border-2 border-dashed border-stone-250 rounded-lg p-6 bg-stone-50/50 dark:border-stone-800 dark:bg-stone-950/20 text-center relative overflow-hidden min-h-[160px] aspect-[16/6]">
                       {bannerImage ? (
@@ -1359,6 +1502,62 @@ export default function AdminPage() {
                       onChange={(e) => setBannerImage(e.target.value)}
                       className="w-full bg-white border border-stone-300 px-3 py-2 rounded text-xs focus:outline-none focus:border-brand-gold dark:bg-stone-950/40 dark:border-stone-850 dark:text-white"
                     />
+                  </div>
+
+                  {/* Vídeo do Banner (Opcional) */}
+                  <div className="space-y-2.5 border-t border-stone-100 pt-4 dark:border-stone-850">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-semibold text-stone-700 dark:text-stone-350 flex items-center gap-1.5">
+                        <Video className="h-3.5 w-3.5 text-brand-gold" /> Vídeo do Banner (Opcional)
+                      </label>
+                      {bannerVideoUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setBannerVideoUrl("")}
+                          className="text-[10px] font-semibold text-red-500 hover:underline cursor-pointer"
+                        >
+                          Remover vídeo
+                        </button>
+                      )}
+                    </div>
+
+                    {bannerVideoUrl ? (
+                      <div className="relative aspect-[16/9] rounded-lg overflow-hidden border border-stone-200 bg-black">
+                        <MediaVideo url={bannerVideoUrl} poster={bannerImage || undefined} mode="banner" title="Prévia do banner em vídeo" />
+                      </div>
+                    ) : (
+                      <label className="flex items-center justify-center gap-2 border-2 border-dashed border-stone-250 rounded-lg p-3 bg-stone-50/70 hover:border-brand-gold/60 transition-colors cursor-pointer text-xs font-semibold text-stone-700">
+                        {isUploadingBannerVideo ? (
+                          <>
+                            <div className="h-4 w-4 border-2 border-brand-gold/30 border-t-brand-gold rounded-full animate-spin" />
+                            Enviando vídeo do banner...
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="h-4 w-4 text-brand-gold" />
+                            Enviar vídeo (.mp4, .webm, .mov — até 50MB)
+                          </>
+                        )}
+                        <input
+                          type="file"
+                          accept="video/mp4,video/webm,video/quicktime"
+                          disabled={isUploadingBannerVideo}
+                          onChange={(e) => handleVideoUpload(e, "banner")}
+                          className="hidden"
+                        />
+                      </label>
+                    )}
+
+                    <input
+                      type="url"
+                      placeholder="Ou cole o link do vídeo (MP4, YouTube ou Vimeo)"
+                      value={bannerVideoUrl}
+                      onChange={(e) => setBannerVideoUrl(e.target.value)}
+                      className="w-full bg-white border border-stone-300 px-3 py-2 rounded text-xs focus:outline-none focus:border-brand-gold dark:bg-stone-950/40 dark:border-stone-850 dark:text-white"
+                    />
+                    <p className="text-[10px] text-stone-500">
+                      Se informar vídeo, ele toca automaticamente em loop suave no Hero (a foto acima serve de capa enquanto carrega).
+                    </p>
                   </div>
 
                   {/* Botão Autopreencher Banner com IA */}
@@ -1487,13 +1686,22 @@ export default function AdminPage() {
                         >
                           <div className="flex gap-4 items-center min-w-0">
                             {/* Banner Thumbnail */}
-                            <div className="relative h-14 w-28 flex-shrink-0 overflow-hidden rounded bg-stone-100 border border-stone-250/50">
-                              <Image 
-                                src={banner.imageUrl} 
-                                alt={banner.title} 
-                                fill 
-                                className="object-cover" 
-                              />
+                            <div className="relative h-14 w-28 flex-shrink-0 overflow-hidden rounded bg-stone-900 border border-stone-250/50 flex items-center justify-center">
+                              {banner.imageUrl ? (
+                                <Image 
+                                  src={banner.imageUrl} 
+                                  alt={banner.title} 
+                                  fill 
+                                  className="object-cover" 
+                                />
+                              ) : (
+                                <Video className="h-5 w-5 text-brand-gold" />
+                              )}
+                              {banner.videoUrl && (
+                                <span className="absolute bottom-1 right-1 z-10 inline-flex items-center gap-0.5 rounded bg-black/75 px-1.5 py-0.5 text-[8px] font-bold uppercase text-white">
+                                  <Video className="h-2.5 w-2.5 text-brand-gold" /> Vídeo
+                                </span>
+                              )}
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
