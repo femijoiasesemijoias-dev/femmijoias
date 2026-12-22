@@ -5,8 +5,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { signOut } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
+import AdminDashboardTab from "@/components/AdminDashboardTab";
 import AdminCouponsTab from "@/components/AdminCouponsTab";
 import AdminOrdersTab from "@/components/AdminOrdersTab";
+import AdminCustomersTab from "@/components/AdminCustomersTab";
+import AdminReviewsTab from "@/components/AdminReviewsTab";
 import { 
   Sparkles, 
   Upload, 
@@ -23,7 +26,15 @@ import {
   Link as LinkIcon,
   Edit3,
   XCircle,
-  Hash
+  Hash,
+  LayoutDashboard,
+  ShoppingBag,
+  Users,
+  Star,
+  Settings,
+  ExternalLink,
+  LogOut,
+  Power
 } from "lucide-react";
 
 interface ProductImage {
@@ -45,6 +56,12 @@ interface Product {
   description: string;
   category: Category;
   images: ProductImage[];
+  variants?: {
+    id: string;
+    name: string;
+    value: string;
+    priceAdjustment: number;
+  }[];
   createdAt: string;
 }
 
@@ -59,7 +76,16 @@ interface Banner {
 }
 
 export default function AdminPage() {
-  const [activeTab, setActiveTab] = useState<"products" | "banners" | "coupons" | "orders" | "settings">("products");
+  const [activeTab, setActiveTab] = useState<
+    | "dashboard"
+    | "orders"
+    | "products"
+    | "banners"
+    | "coupons"
+    | "customers"
+    | "reviews"
+    | "settings"
+  >("dashboard");
   
   // Product Form states
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
@@ -69,6 +95,9 @@ export default function AdminPage() {
   const [categoryName, setCategoryName] = useState("");
   const [description, setDescription] = useState("");
   const [stock, setStock] = useState("10"); // Quantidade de estoque editável (padrão 10)
+  const [productVariants, setProductVariants] = useState<
+    { name: string; value: string; priceAdjustment: string }[]
+  >([]);
   
   // 4 Slots de imagem do produto
   const [image1, setImage1] = useState(""); // Capa (Obrigatória)
@@ -77,6 +106,7 @@ export default function AdminPage() {
   const [image4, setImage4] = useState(""); 
 
   // Banner Form states
+  const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
   const [bannerTitle, setBannerTitle] = useState("");
   const [bannerSubtitle, setBannerSubtitle] = useState("");
   const [bannerImage, setBannerImage] = useState("");
@@ -324,6 +354,13 @@ export default function AdminPage() {
     setCategoryName(prod.category?.name || "");
     setDescription(prod.description);
     setStock(String(prod.stock));
+    setProductVariants(
+      (prod.variants || []).map((v) => ({
+        name: v.name,
+        value: v.value,
+        priceAdjustment: String(v.priceAdjustment || 0),
+      }))
+    );
     
     // Distribui as imagens nos slots correspondentes
     setImage1(prod.images?.[0]?.url || "");
@@ -343,6 +380,7 @@ export default function AdminPage() {
     setCategoryName("");
     setDescription("");
     setStock("10");
+    setProductVariants([]);
     setImage1("");
     setImage1Name("");
     setImage2("");
@@ -366,9 +404,16 @@ export default function AdminPage() {
 
     try {
       const method = editingProductId ? "PUT" : "POST";
+      const cleanVariants = productVariants
+        .filter((v) => v.name.trim() && v.value.trim())
+        .map((v) => ({
+          name: v.name.trim(),
+          value: v.value.trim(),
+          priceAdjustment: Number(v.priceAdjustment) || 0,
+        }));
       const payload = editingProductId 
-        ? { id: editingProductId, name, sku, price: Number(price), categoryName, description, images: activeImages, stock: Number(stock) }
-        : { name, sku, price: Number(price), categoryName, description, images: activeImages, stock: Number(stock) };
+        ? { id: editingProductId, name, sku, price: Number(price), categoryName, description, images: activeImages, stock: Number(stock), variants: cleanVariants }
+        : { name, sku, price: Number(price), categoryName, description, images: activeImages, stock: Number(stock), variants: cleanVariants };
 
       const response = await fetch("/api/admin/products", {
         method,
@@ -400,7 +445,46 @@ export default function AdminPage() {
     }
   };
 
-  // Submete cadastro de novo Banner
+  const handleEditBanner = (b: Banner) => {
+    setEditingBannerId(b.id);
+    setBannerTitle(b.title);
+    setBannerSubtitle(b.subtitle || "");
+    setBannerImage(b.imageUrl);
+    setBannerLinkUrl(b.linkUrl || "#destaques");
+    setMessage(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const cancelEditingBanner = () => {
+    setEditingBannerId(null);
+    setBannerTitle("");
+    setBannerSubtitle("");
+    setBannerImage("");
+    setBannerImageName("");
+    setBannerLinkUrl("#destaques");
+  };
+
+  const handleToggleBannerActive = async (b: Banner) => {
+    setMessage(null);
+    try {
+      const res = await fetch("/api/admin/banners", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: b.id, isActive: !b.isActive }),
+      });
+      if (res.ok) {
+        setMessage({
+          type: "success",
+          text: `Banner "${b.title}" ${!b.isActive ? "ativado" : "pausado"} com sucesso!`,
+        });
+        fetchBanners();
+      }
+    } catch {
+      setMessage({ type: "error", text: "Erro ao alterar status do banner." });
+    }
+  };
+
+  // Submete cadastro ou edição de Banner
   const handleSaveBanner = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!bannerTitle || !bannerImage) {
@@ -412,34 +496,44 @@ export default function AdminPage() {
     setMessage(null);
 
     try {
+      const method = editingBannerId ? "PATCH" : "POST";
+      const payload = editingBannerId
+        ? {
+            id: editingBannerId,
+            title: bannerTitle,
+            subtitle: bannerSubtitle || null,
+            imageUrl: bannerImage,
+            linkUrl: bannerLinkUrl || "#destaques",
+          }
+        : {
+            title: bannerTitle,
+            subtitle: bannerSubtitle || undefined,
+            imageUrl: bannerImage,
+            linkUrl: bannerLinkUrl || undefined,
+          };
+
       const response = await fetch("/api/admin/banners", {
-        method: "POST",
+        method,
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          title: bannerTitle,
-          subtitle: bannerSubtitle || undefined,
-          imageUrl: bannerImage,
-          linkUrl: bannerLinkUrl || undefined
-        })
+        body: JSON.stringify(payload),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Erro ao cadastrar o banner.");
+        throw new Error(data.error || "Erro ao salvar o banner.");
       }
 
-      setMessage({ type: "success", text: "Novo banner Hero cadastrado com sucesso!" });
-      
-      // Limpa formulário de banner
-      setBannerTitle("");
-      setBannerSubtitle("");
-      setBannerImage("");
-      setBannerImageName("");
-      setBannerLinkUrl("#destaques");
-      
+      setMessage({
+        type: "success",
+        text: editingBannerId
+          ? "Banner atualizado com sucesso!"
+          : "Novo banner Hero cadastrado com sucesso!",
+      });
+
+      cancelEditingBanner();
       fetchBanners();
     } catch (err: any) {
       console.error(err);
@@ -544,90 +638,145 @@ export default function AdminPage() {
     }
   };
 
+  const NAV_ITEMS: {
+    id:
+      | "dashboard"
+      | "orders"
+      | "products"
+      | "banners"
+      | "coupons"
+      | "customers"
+      | "reviews"
+      | "settings";
+    label: string;
+    icon: React.ReactNode;
+  }[] = [
+    { id: "dashboard", label: "Visão Geral", icon: <LayoutDashboard className="h-4 w-4" /> },
+    { id: "orders", label: "Pedidos & Envios", icon: <ShoppingBag className="h-4 w-4" /> },
+    { id: "products", label: "Produtos", icon: <Package className="h-4 w-4" /> },
+    { id: "banners", label: "Banners", icon: <ImageIcon className="h-4 w-4" /> },
+    { id: "coupons", label: "Cupons", icon: <Tag className="h-4 w-4" /> },
+    { id: "customers", label: "Clientes & Leads", icon: <Users className="h-4 w-4" /> },
+    { id: "reviews", label: "Avaliações (UGC)", icon: <Star className="h-4 w-4" /> },
+    { id: "settings", label: "Configurações", icon: <Settings className="h-4 w-4" /> },
+  ];
+
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900 selection:bg-brand-gold/30 dark:bg-stone-950 dark:text-stone-300">
-      
-      {/* Cabeçalho */}
-      <header className="border-b border-stone-200 bg-white/80 py-4 backdrop-blur-md dark:border-stone-850 dark:bg-stone-950/80">
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <Link 
-              href="/"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-stone-200 text-stone-600 hover:bg-stone-150 hover:text-stone-900 dark:border-stone-800 dark:text-stone-400 dark:hover:bg-stone-900 dark:hover:text-white"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-            <h1 className="font-serif text-xl font-semibold tracking-wide text-stone-950 dark:text-white">
-              FEMMI Admin <span className="font-sans text-xs font-light text-stone-500 uppercase tracking-widest ml-2">Painel de Controle</span>
-            </h1>
-          </div>
-          
-          {/* Controles da Direita */}
-          <div className="flex items-center gap-4">
-            {/* Navegação de Abas */}
-            <div className="flex border border-stone-200 dark:border-stone-800 rounded-lg overflow-hidden bg-stone-100/50 dark:bg-stone-900/30 p-0.5">
-              <button
-                onClick={() => { setActiveTab("products"); setMessage(null); }}
-                className={`px-4 py-1.5 rounded-md text-xs font-semibold tracking-wide transition-all ${
-                  activeTab === "products"
-                    ? "bg-white text-stone-950 shadow-sm dark:bg-stone-900 dark:text-white"
-                    : "text-stone-500 hover:text-stone-850 dark:text-stone-400 dark:hover:text-stone-200"
-                }`}
-              >
-                Gerenciar Produtos
-              </button>
-              <button
-                onClick={() => { setActiveTab("banners"); setMessage(null); }}
-                className={`px-4 py-1.5 rounded-md text-xs font-semibold tracking-wide transition-all ${
-                  activeTab === "banners"
-                    ? "bg-white text-stone-950 shadow-sm dark:bg-stone-900 dark:text-white"
-                    : "text-stone-500 hover:text-stone-850 dark:text-stone-400 dark:hover:text-stone-200"
-                }`}
-              >
-                Gerenciar Banners
-              </button>
-              <button
-                onClick={() => { setActiveTab("coupons"); setMessage(null); }}
-                className={`px-4 py-1.5 rounded-md text-xs font-semibold tracking-wide transition-all ${
-                  activeTab === "coupons"
-                    ? "bg-white text-stone-950 shadow-sm dark:bg-stone-900 dark:text-white"
-                    : "text-stone-500 hover:text-stone-850 dark:text-stone-400 dark:hover:text-stone-200"
-                }`}
-              >
-                Cupons
-              </button>
-              <button
-                onClick={() => { setActiveTab("orders"); setMessage(null); }}
-                className={`px-4 py-1.5 rounded-md text-xs font-semibold tracking-wide transition-all ${
-                  activeTab === "orders"
-                    ? "bg-white text-stone-950 shadow-sm dark:bg-stone-900 dark:text-white"
-                    : "text-stone-500 hover:text-stone-850 dark:text-stone-400 dark:hover:text-stone-200"
-                }`}
-              >
-                Pedidos
-              </button>
-              <button
-                onClick={() => { setActiveTab("settings"); setMessage(null); }}
-                className={`px-4 py-1.5 rounded-md text-xs font-semibold tracking-wide transition-all ${
-                  activeTab === "settings"
-                    ? "bg-white text-stone-950 shadow-sm dark:bg-stone-900 dark:text-white"
-                    : "text-stone-500 hover:text-stone-850 dark:text-stone-400 dark:hover:text-stone-200"
-                }`}
-              >
-                Configurações do Site
-              </button>
-            </div>
-            
-            {/* Botão Sair */}
-            <button
-              onClick={() => signOut({ callbackUrl: '/' })}
-              className="inline-flex h-9 items-center justify-center rounded-lg border border-stone-200 bg-white px-4 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 hover:border-red-200 dark:border-stone-800 dark:bg-stone-900 dark:text-red-400 dark:hover:bg-red-950/30 dark:hover:border-red-900"
-            >
-              Sair
-            </button>
+    <div className="min-h-screen bg-[#fbf8f3] text-stone-900 selection:bg-brand-gold/30 dark:bg-[#0f0e0d] dark:text-stone-300 flex flex-col lg:flex-row">
+      {/* Sidebar Executiva Desktop */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-[#161412] text-stone-200 border-r border-stone-800 z-40">
+        <div className="h-20 px-6 flex items-center justify-between border-b border-stone-800/80">
+          <div>
+            <span className="font-serif text-xl font-semibold tracking-[0.25em] text-white block">
+              FEMMI
+            </span>
+            <span className="text-[10px] uppercase tracking-widest text-brand-gold">
+              Ateliê Admin Suite
+            </span>
           </div>
         </div>
-      </header>
+
+        <nav className="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
+          {NAV_ITEMS.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setMessage(null);
+                }}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  isActive
+                    ? "bg-brand-gold text-stone-950 shadow-sm"
+                    : "text-stone-300 hover:bg-white/5 hover:text-white"
+                }`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="p-4 border-t border-stone-800 space-y-2">
+          <Link
+            href="/"
+            target="_blank"
+            className="w-full flex items-center justify-center gap-2 rounded-lg border border-stone-700 px-3 py-2 text-xs font-semibold text-stone-200 hover:border-brand-gold hover:text-brand-gold transition-colors"
+          >
+            <ExternalLink className="h-3.5 w-3.5" /> Ver Loja ao Vivo
+          </Link>
+          <button
+            type="button"
+            onClick={() => signOut({ callbackUrl: "/" })}
+            className="w-full flex items-center justify-center gap-2 rounded-lg bg-red-950/50 border border-red-900/50 px-3 py-2 text-xs font-semibold text-red-300 hover:bg-red-900/60 transition-colors cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5" /> Sair do Painel
+          </button>
+        </div>
+      </aside>
+
+      {/* Wrapper do Conteúdo Principal */}
+      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+        {/* Topbar Mobile + Título da Seção */}
+        <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-[#fbf8f3]/90 backdrop-blur-md dark:border-stone-800 dark:bg-[#0f0e0d]/90">
+          <div className="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <Link
+                href="/"
+                className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-full border border-stone-200 text-stone-600 dark:border-stone-800 dark:text-stone-300"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
+              <h1 className="font-serif text-lg sm:text-xl font-semibold text-stone-950 dark:text-white">
+                {NAV_ITEMS.find((n) => n.id === activeTab)?.label || "FEMMI Admin"}
+              </h1>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Link
+                href="/"
+                target="_blank"
+                className="lg:hidden inline-flex h-8 items-center gap-1 rounded-lg border border-stone-200 dark:border-stone-800 px-3 text-xs font-semibold"
+              >
+                Loja <ExternalLink className="h-3 w-3" />
+              </Link>
+              <button
+                onClick={() => signOut({ callbackUrl: "/" })}
+                className="lg:hidden inline-flex h-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-semibold text-red-600 dark:border-red-900 dark:bg-red-950/30 dark:text-red-400"
+              >
+                Sair
+              </button>
+            </div>
+          </div>
+
+          {/* Navegação Horizontal Mobile */}
+          <div className="lg:hidden flex gap-1.5 overflow-x-auto no-scrollbar px-4 pb-3">
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setMessage(null);
+                  }}
+                  className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    isActive
+                      ? "bg-stone-950 text-white dark:bg-brand-gold dark:text-stone-950"
+                      : "bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300"
+                  }`}
+                >
+                  {item.icon}
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </header>
 
       <main className="mx-auto max-w-[1600px] px-4 py-10 sm:px-6 lg:px-8 space-y-10">
         
@@ -913,6 +1062,87 @@ export default function AdminPage() {
 
                   </div>
 
+                  {/* Variantes (Tamanhos / Banhos — Opcional) */}
+                  <div className="rounded-lg border border-stone-200/80 dark:border-stone-800 bg-stone-50/70 dark:bg-stone-950/30 p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-xs font-semibold text-stone-800 dark:text-stone-200 block">
+                          Variantes da Peça (opcional)
+                        </span>
+                        <span className="text-[10px] text-stone-500">
+                          Ex.: Tamanho (14, 16, 18), Comprimento (45 cm, 50 cm) ou Banho (Ouro 18k, Prata 925)
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setProductVariants((prev) => [
+                            ...prev,
+                            { name: "Tamanho", value: "", priceAdjustment: "0" },
+                          ])
+                        }
+                        className="inline-flex items-center gap-1 rounded bg-stone-950 text-white dark:bg-brand-gold dark:text-stone-950 px-2.5 py-1.5 text-[10px] font-bold hover:bg-brand-gold hover:text-white transition-colors cursor-pointer"
+                      >
+                        <Plus className="h-3 w-3" /> Adicionar
+                      </button>
+                    </div>
+
+                    {productVariants.length > 0 && (
+                      <div className="space-y-2">
+                        {productVariants.map((variant, idx) => (
+                          <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                            <input
+                              type="text"
+                              placeholder="Tipo (ex: Tamanho)"
+                              value={variant.name}
+                              onChange={(e) =>
+                                setProductVariants((prev) =>
+                                  prev.map((v, i) => (i === idx ? { ...v, name: e.target.value } : v))
+                                )
+                              }
+                              className="col-span-4 bg-white border border-stone-300 px-2.5 py-1.5 rounded text-xs dark:bg-stone-900 dark:border-stone-700 dark:text-white"
+                            />
+                            <input
+                              type="text"
+                              placeholder="Valor (ex: Aro 16)"
+                              value={variant.value}
+                              onChange={(e) =>
+                                setProductVariants((prev) =>
+                                  prev.map((v, i) => (i === idx ? { ...v, value: e.target.value } : v))
+                                )
+                              }
+                              className="col-span-4 bg-white border border-stone-300 px-2.5 py-1.5 rounded text-xs dark:bg-stone-900 dark:border-stone-700 dark:text-white"
+                            />
+                            <input
+                              type="number"
+                              step="0.01"
+                              placeholder="+ R$"
+                              value={variant.priceAdjustment}
+                              onChange={(e) =>
+                                setProductVariants((prev) =>
+                                  prev.map((v, i) =>
+                                    i === idx ? { ...v, priceAdjustment: e.target.value } : v
+                                  )
+                                )
+                              }
+                              className="col-span-3 bg-white border border-stone-300 px-2.5 py-1.5 rounded text-xs dark:bg-stone-900 dark:border-stone-700 dark:text-white"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setProductVariants((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                              className="col-span-1 flex justify-center text-stone-400 hover:text-red-500 cursor-pointer"
+                              title="Remover variante"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
                   {/* Descrição */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-stone-700 dark:text-stone-355 flex items-center gap-1.5">
@@ -1180,7 +1410,16 @@ export default function AdminPage() {
                   </div>
 
                   {/* Salvar Banner */}
-                  <div className="pt-2 border-t border-stone-100 dark:border-stone-850 flex justify-end">
+                  <div className="pt-2 border-t border-stone-100 dark:border-stone-850 flex justify-end gap-2">
+                    {editingBannerId && (
+                      <button
+                        type="button"
+                        onClick={cancelEditingBanner}
+                        className="inline-flex h-11 items-center justify-center rounded border border-stone-300 dark:border-stone-700 px-4 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:border-stone-500 cursor-pointer"
+                      >
+                        Cancelar
+                      </button>
+                    )}
                     <button
                       type="submit"
                       disabled={isSavingBanner}
@@ -1190,6 +1429,10 @@ export default function AdminPage() {
                         <>
                           <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-1" />
                           Salvando Banner...
+                        </>
+                      ) : editingBannerId ? (
+                        <>
+                          <CheckCircle2 className="h-4 w-4" /> Salvar Alterações
                         </>
                       ) : (
                         <>
@@ -1239,7 +1482,18 @@ export default function AdminPage() {
                               />
                             </div>
                             <div className="min-w-0">
-                              <h4 className="text-xs font-semibold text-stone-900 dark:text-white truncate">{banner.title}</h4>
+                              <div className="flex items-center gap-2">
+                                <h4 className="text-xs font-semibold text-stone-900 dark:text-white truncate">{banner.title}</h4>
+                                <span
+                                  className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold ${
+                                    banner.isActive
+                                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
+                                      : "bg-stone-200 text-stone-600 dark:bg-stone-800 dark:text-stone-400"
+                                  }`}
+                                >
+                                  {banner.isActive ? "Ativo" : "Pausado"}
+                                </span>
+                              </div>
                               <p className="text-[10px] text-stone-450 truncate mt-0.5">{banner.subtitle || "Sem subtítulo"}</p>
                               <span className="inline-flex items-center gap-1 text-[9px] text-brand-gold mt-1.5 font-bold">
                                 <LinkIcon className="h-2.5 w-2.5" /> {banner.linkUrl}
@@ -1247,14 +1501,37 @@ export default function AdminPage() {
                             </div>
                           </div>
 
-                          {/* Excluir button */}
-                          <button
-                            onClick={() => handleDeleteBanner(banner.id)}
-                            className="p-2 border border-stone-200 hover:border-red-500 hover:text-red-500 rounded-full dark:border-stone-800 transition-colors cursor-pointer text-stone-400"
-                            title="Remover Banner"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          {/* Ações: Pausar/Ativar, Editar, Excluir */}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleBannerActive(banner)}
+                              className={`p-2 border border-stone-200 rounded-full dark:border-stone-800 transition-colors cursor-pointer ${
+                                banner.isActive
+                                  ? "text-emerald-600 hover:border-amber-500 hover:text-amber-500"
+                                  : "text-stone-400 hover:border-emerald-500 hover:text-emerald-500"
+                              }`}
+                              title={banner.isActive ? "Pausar Banner" : "Ativar Banner"}
+                            >
+                              <Power className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleEditBanner(banner)}
+                              className="p-2 border border-stone-200 hover:border-brand-gold hover:text-brand-gold rounded-full dark:border-stone-800 transition-colors cursor-pointer text-stone-400"
+                              title="Editar Banner"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteBanner(banner.id)}
+                              className="p-2 border border-stone-200 hover:border-red-500 hover:text-red-500 rounded-full dark:border-stone-800 transition-colors cursor-pointer text-stone-400"
+                              title="Remover Banner"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -1523,10 +1800,16 @@ export default function AdminPage() {
           </div>
         )}
 
+        {activeTab === "dashboard" && (
+          <AdminDashboardTab onNavigateTab={(tab) => setActiveTab(tab)} />
+        )}
         {activeTab === "coupons" && <AdminCouponsTab />}
         {activeTab === "orders" && <AdminOrdersTab />}
+        {activeTab === "customers" && <AdminCustomersTab />}
+        {activeTab === "reviews" && <AdminReviewsTab />}
 
       </main>
+      </div>
     </div>
   );
 }

@@ -6,7 +6,8 @@ export async function GET() {
     const products = await prisma.product.findMany({
       include: {
         images: true,
-        category: true
+        category: true,
+        variants: true,
       },
       orderBy: {
         createdAt: "desc"
@@ -21,7 +22,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const { name, price, description, sku, categoryName, image, images, stock } = await req.json();
+    const { name, price, description, sku, categoryName, image, images, stock, variants } = await req.json();
 
     const imagesArray = Array.isArray(images) 
       ? images.filter(url => typeof url === "string" && url.trim() !== "") 
@@ -77,6 +78,22 @@ export async function POST(req: Request) {
       }))
     });
 
+    // Cria variantes (se informadas)
+    if (Array.isArray(variants) && variants.length > 0) {
+      const validVariants = variants
+        .filter((v: any) => v?.name?.trim() && v?.value?.trim())
+        .map((v: any) => ({
+          name: String(v.name).trim(),
+          value: String(v.value).trim(),
+          priceAdjustment: Number(v.priceAdjustment) || 0,
+          stockAdjustment: 0,
+          productId: product.id,
+        }));
+      if (validVariants.length > 0) {
+        await prisma.productVariant.createMany({ data: validVariants });
+      }
+    }
+
     return NextResponse.json({
       success: true,
       message: "Produto cadastrado com sucesso!",
@@ -96,7 +113,7 @@ export async function POST(req: Request) {
 
 export async function PUT(req: Request) {
   try {
-    const { id, name, price, description, sku, categoryName, images, stock } = await req.json();
+    const { id, name, price, description, sku, categoryName, images, stock, variants } = await req.json();
 
     if (!id || !name || !price || !description || !sku || !categoryName || !Array.isArray(images) || images.length === 0) {
       return NextResponse.json({ error: "Todos os campos e pelo menos uma imagem são obrigatórios para alteração." }, { status: 400 });
@@ -152,6 +169,23 @@ export async function PUT(req: Request) {
         productId: id
       }))
     });
+
+    // Atualiza variantes se o campo foi enviado
+    if (Array.isArray(variants)) {
+      await prisma.productVariant.deleteMany({ where: { productId: id } });
+      const validVariants = variants
+        .filter((v: any) => v?.name?.trim() && v?.value?.trim())
+        .map((v: any) => ({
+          name: String(v.name).trim(),
+          value: String(v.value).trim(),
+          priceAdjustment: Number(v.priceAdjustment) || 0,
+          stockAdjustment: 0,
+          productId: id,
+        }));
+      if (validVariants.length > 0) {
+        await prisma.productVariant.createMany({ data: validVariants });
+      }
+    }
 
     return NextResponse.json({
       success: true,

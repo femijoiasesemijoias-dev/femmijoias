@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Tag, Plus, Trash2, CheckCircle2, AlertCircle, Calendar, Percent } from "lucide-react";
+import { Tag, Plus, Trash2, CheckCircle2, AlertCircle, Calendar, Percent, Edit3, Power } from "lucide-react";
 
 interface CouponItem {
   id: string;
@@ -80,6 +80,33 @@ export default function AdminCouponsTab() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleToggleActive = async (c: CouponItem) => {
+    setFeedback(null);
+    const res = await fetch("/api/admin/coupons", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: c.id, isActive: !c.isActive }),
+    });
+    if (res.ok) {
+      setFeedback({
+        type: "success",
+        text: `Cupom ${c.code} ${!c.isActive ? "ativado" : "pausado"}.`,
+      });
+      await loadCoupons();
+    }
+  };
+
+  const handleEdit = (c: CouponItem) => {
+    setCode(c.code);
+    setDiscountPercent(String(c.discountPercent));
+    setExpiresDate(new Date(c.expiresAt).toISOString().split("T")[0]);
+    setIsActive(c.isActive);
+    setFeedback({
+      type: "success",
+      text: `Editando cupom ${c.code}. Altere os campos ao lado e clique em Salvar.`,
+    });
   };
 
   const handleDelete = async (id: string, couponCode: string) => {
@@ -265,14 +292,36 @@ export default function AdminCouponsTab() {
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(c.id, c.code)}
-                      className="rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
-                      title="Excluir cupom"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(c)}
+                        className={`rounded-lg p-2 transition-colors cursor-pointer ${
+                          c.isActive
+                            ? "text-emerald-600 hover:bg-amber-50 hover:text-amber-600"
+                            : "text-stone-400 hover:bg-emerald-50 hover:text-emerald-600"
+                        }`}
+                        title={c.isActive ? "Pausar cupom" : "Ativar cupom"}
+                      >
+                        <Power className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleEdit(c)}
+                        className="rounded-lg p-2 text-stone-400 hover:bg-stone-100 hover:text-brand-gold dark:hover:bg-stone-800 transition-colors cursor-pointer"
+                        title="Editar cupom"
+                      >
+                        <Edit3 className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(c.id, c.code)}
+                        className="rounded-lg p-2 text-stone-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                        title="Excluir cupom"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 );
               })}

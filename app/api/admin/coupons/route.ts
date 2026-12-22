@@ -75,6 +75,44 @@ export async function POST(req: Request) {
   }
 }
 
+const PatchCouponSchema = z.object({
+  id: z.string().uuid("ID de cupom inválido."),
+  isActive: z.boolean().optional(),
+  discountPercent: z.number().min(1).max(80).optional(),
+  expiresAt: z.string().datetime().optional(),
+});
+
+export async function PATCH(req: Request) {
+  try {
+    const body = await req.json();
+    const parsed = PatchCouponSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0].message },
+        { status: 400 }
+      );
+    }
+
+    const { id, isActive, discountPercent, expiresAt } = parsed.data;
+    const coupon = await prisma.coupon.update({
+      where: { id },
+      data: {
+        ...(isActive !== undefined ? { isActive } : {}),
+        ...(discountPercent !== undefined ? { discountPercent } : {}),
+        ...(expiresAt !== undefined ? { expiresAt: new Date(expiresAt) } : {}),
+      },
+    });
+
+    return NextResponse.json({ success: true, coupon });
+  } catch (error) {
+    console.error("Erro em PATCH /api/admin/coupons:", error);
+    return NextResponse.json(
+      { error: "Erro ao atualizar cupom." },
+      { status: 500 }
+    );
+  }
+}
+
 export async function DELETE(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
