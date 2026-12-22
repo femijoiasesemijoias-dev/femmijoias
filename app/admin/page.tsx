@@ -115,6 +115,7 @@ export default function AdminPage() {
   const [image4, setImage4] = useState(""); 
   const [productVideoUrl, setProductVideoUrl] = useState("");
   const [isUploadingProductVideo, setIsUploadingProductVideo] = useState(false);
+  const [productVideoError, setProductVideoError] = useState<string | null>(null);
 
   // Banner Form states
   const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
@@ -123,6 +124,7 @@ export default function AdminPage() {
   const [bannerImage, setBannerImage] = useState("");
   const [bannerVideoUrl, setBannerVideoUrl] = useState("");
   const [isUploadingBannerVideo, setIsUploadingBannerVideo] = useState(false);
+  const [bannerVideoError, setBannerVideoError] = useState<string | null>(null);
   const [bannerLinkUrl, setBannerLinkUrl] = useState("#destaques");
   
   // File names for IA
@@ -283,8 +285,10 @@ export default function AdminPage() {
     const setUploading =
       target === "product" ? setIsUploadingProductVideo : setIsUploadingBannerVideo;
     const setUrl = target === "product" ? setProductVideoUrl : setBannerVideoUrl;
+    const setVideoErr = target === "product" ? setProductVideoError : setBannerVideoError;
 
     setUploading(true);
+    setVideoErr(null);
     setMessage(null);
 
     try {
@@ -308,25 +312,30 @@ export default function AdminPage() {
         method: "PUT",
         headers: {
           "Content-Type": file.type || "video/mp4",
+          "x-upsert": "true",
         },
         body: file,
       });
 
       if (!putRes.ok) {
-        throw new Error("Falha ao enviar o arquivo de vídeo para o servidor de mídia.");
+        const errBody = await putRes.text().catch(() => "");
+        throw new Error(
+          `Falha ao enviar o arquivo de vídeo (${putRes.status}). ${errBody.slice(0, 120)}`
+        );
       }
 
       setUrl(signData.publicUrl);
       setMessage({
         type: "success",
-        text: "Vídeo enviado com sucesso! Agora clique em salvar para publicar.",
+        text: "Vídeo enviado com sucesso! Agora preencha o título e clique em salvar para publicar.",
       });
     } catch (err: any) {
       console.error("Erro no upload de vídeo:", err);
-      setMessage({
-        type: "error",
-        text: err.message || "Erro ao enviar vídeo. Você também pode colar um link direto MP4, YouTube Shorts ou Vimeo.",
-      });
+      const errMsg =
+        err.message ||
+        "Erro ao enviar vídeo. Você também pode colar um link direto MP4, YouTube Shorts ou Vimeo.";
+      setVideoErr(errMsg);
+      setMessage({ type: "error", text: errMsg });
     } finally {
       setUploading(false);
     }
@@ -1071,12 +1080,20 @@ export default function AdminPage() {
                       )}
 
                       <input
-                        type="url"
+                        type="text"
                         placeholder="Ou cole o link do vídeo (MP4, YouTube Shorts ou Vimeo)"
                         value={productVideoUrl}
-                        onChange={(e) => setProductVideoUrl(e.target.value)}
+                        onChange={(e) => {
+                          setProductVideoError(null);
+                          setProductVideoUrl(e.target.value);
+                        }}
                         className="w-full bg-white border border-stone-300 px-3 py-1.5 rounded text-[11px] focus:outline-none focus:border-brand-gold dark:bg-stone-950/40 dark:border-stone-850 dark:text-white"
                       />
+                      {productVideoError && (
+                        <p className="text-[11px] text-red-600 bg-red-50 border border-red-200 rounded px-2.5 py-1.5">
+                          {productVideoError}
+                        </p>
+                      )}
                     </div>
 
                     {/* Botão Autopreencher IA */}
@@ -1549,12 +1566,20 @@ export default function AdminPage() {
                     )}
 
                     <input
-                      type="url"
+                      type="text"
                       placeholder="Ou cole o link do vídeo (MP4, YouTube ou Vimeo)"
                       value={bannerVideoUrl}
-                      onChange={(e) => setBannerVideoUrl(e.target.value)}
+                      onChange={(e) => {
+                        setBannerVideoError(null);
+                        setBannerVideoUrl(e.target.value);
+                      }}
                       className="w-full bg-white border border-stone-300 px-3 py-2 rounded text-xs focus:outline-none focus:border-brand-gold dark:bg-stone-950/40 dark:border-stone-850 dark:text-white"
                     />
+                    {bannerVideoError && (
+                      <p className="text-[11px] text-red-600 bg-red-50 border border-red-200 rounded px-2.5 py-1.5">
+                        {bannerVideoError}
+                      </p>
+                    )}
                     <p className="text-[10px] text-stone-500">
                       Se informar vídeo, ele toca automaticamente em loop suave no Hero (a foto acima serve de capa enquanto carrega).
                     </p>
@@ -1674,7 +1699,7 @@ export default function AdminPage() {
                       <ImageIcon className="h-10 w-10 stroke-[1.2] mx-auto text-stone-400" />
                       <p className="text-sm font-semibold">Nenhum banner personalizado cadastrado.</p>
                       <span className="text-xs text-stone-500 block max-w-xs mx-auto">
-                        O carrossel do Hero Section está usando os slides padrões de fallback. Adicione um acima para substituí-los!
+                        Cadastre ao menos um banner (foto ou vídeo) ao lado para exibir no topo da loja.
                       </span>
                     </div>
                   ) : (

@@ -11,7 +11,7 @@ export async function POST(req: Request) {
     const webhookToken = req.headers.get("asaas-access-token");
 
     // Só valida a assinatura se o token de webhook estiver configurado no .env
-    if (process.env.ASAAS_WEBHOOK_TOKEN && !validateAsaasWebhook(webhookToken)) {
+    if ((process.env.ASAAS_WEBHOOK_TOKEN || process.env.ASAAS_WEBHOOK) && !validateAsaasWebhook(webhookToken)) {
       console.warn("[Webhook] Requisição rejeitada: token inválido.");
       return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
     }

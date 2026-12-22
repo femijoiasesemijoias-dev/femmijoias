@@ -167,5 +167,6 @@ export function validateAsaasWebhook(
   tokenHeader: string | null,
 ): boolean {
   if (!tokenHeader) return false;
-  return tokenHeader === process.env.ASAAS_WEBHOOK_TOKEN;
+  const expected = process.env.ASAAS_WEBHOOK_TOKEN || process.env.ASAAS_WEBHOOK;
+  return Boolean(expected && tokenHeader === expected);
 }
