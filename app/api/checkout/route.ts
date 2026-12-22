@@ -20,6 +20,7 @@ const CheckoutSchema = z.object({
     .min(1, "O carrinho está vazio.")
     .max(50, "Muitos itens no carrinho."),
   name: z.string().trim().min(2).max(120).optional(),
+  cpf: z.string().trim().max(20).optional(),
   email: z.string().email("E-mail inválido.").max(254).toLowerCase().trim(),
   phone: z.string().trim().max(30).optional(),
   zipcode: z.string().trim().max(15).optional(),
@@ -50,6 +51,7 @@ export async function POST(req: Request) {
     const {
       items,
       name,
+      cpf,
       email,
       phone,
       zipcode,
@@ -207,7 +209,8 @@ export async function POST(req: Request) {
         const pixData = await createPixCharge(
           { id: order.id, totalAmount: order.totalAmount },
           email,
-          name || "Cliente FEMMI"
+          name || "Cliente FEMMI",
+          cpf
         );
         pixCopyPaste = pixData.pixCopyPaste;
         pixQrCode = pixData.pixQrCode;

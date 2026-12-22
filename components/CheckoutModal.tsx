@@ -38,12 +38,16 @@ export default function CheckoutModal({
   pixKey = "contato@femmijoias.com.br"
 }: CheckoutModalProps) {
   const { data: session } = useSession();
-  const [step, setStep] = useState<"form" | "payment" | "processing" | "success">("form");
+  const [step, setStep] = useState<"form" | "payment" | "processing" | "pix_awaiting" | "success">("form");
   const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
   
   // Form states
   const [name, setName] = useState("");
+  const [cpf, setCpf] = useState("");
   const [email, setEmail] = useState("");
+  const [realPixCopyPaste, setRealPixCopyPaste] = useState("");
+  const [realPixQrCode, setRealPixQrCode] = useState("");
+  const [checkingPayment, setCheckingPayment] = useState(false);
 
   useEffect(() => {
     if (session?.user) {
@@ -78,12 +82,52 @@ export default function CheckoutModal({
 
   const handleNextStep = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email || !phone || !zipcode || !address || !city || !state) {
-      alert("Por favor, preencha todos os campos obrigatórios.");
+    const cleanCpf = cpf.replace(/\D/g, "");
+    if (!name || !email || !phone || !zipcode || !address || !city || !state || cleanCpf.length < 11) {
+      alert("Por favor, preencha todos os campos obrigatórios (incluindo CPF válido com 11 dígitos).");
       return;
     }
     setStep("payment");
   };
+
+  // Verifica status real do pagamento PIX via webhook Asaas
+  const checkPixPaymentStatus = async (targetOrderId: string) => {
+    if (!targetOrderId || !email) return false;
+    setCheckingPayment(true);
+    try {
+      const res = await fetch("/api/orders/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: targetOrderId, email }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.order?.status === "PAID" || data?.order?.status === "SHIPPED" || data?.order?.status === "DELIVERED") {
+          trackEvent("Purchase", {
+            value: total,
+            currency: "BRL",
+            content_ids: items.map((i) => i.id),
+            content_type: "product",
+            num_items: totalUnits,
+          });
+          setStep("success");
+          return true;
+        }
+      }
+    } catch {} finally {
+      setCheckingPayment(false);
+    }
+    return false;
+  };
+
+  // Polling automático a cada 5s enquanto aguarda confirmação do PIX real do Asaas
+  useEffect(() => {
+    if (step !== "pix_awaiting" || !orderId) return;
+    const interval = setInterval(() => {
+      checkPixPaymentStatus(orderId);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [step, orderId]);
 
   const handlePayment = async () => {
     setStep("processing");
@@ -95,7 +139,7 @@ export default function CheckoutModal({
         if (savedUtm) utmData = JSON.parse(savedUtm);
       } catch {}
 
-      // 1. Envia pedido completo para API de checkout (com endereço e UTMs)
+      // 1. Envia pedido completo para API de checkout (com CPF, endereço e UTMs)
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: {
@@ -103,6 +147,7 @@ export default function CheckoutModal({
         },
         body: JSON.stringify({
           name,
+          cpf,
           email,
           phone,
           zipcode,
@@ -127,9 +172,16 @@ export default function CheckoutModal({
       const orderData = await response.json();
       setOrderId(orderData.orderId);
 
-      // Simula tempo de processamento de pagamento
+      // Se o Asaas gerou PIX dinâmico real, exibe QR Code + Copia-e-Cola real (SEM simular webhook!)
+      if (orderData.realPayment && orderData.pixCopyPaste) {
+        setRealPixCopyPaste(orderData.pixCopyPaste);
+        setRealPixQrCode(orderData.pixQrCode || "");
+        setStep("pix_awaiting");
+        return;
+      }
+
+      // Fallback apenas quando gateway real não está ativo (ambiente local/teste)
       setTimeout(async () => {
-        // 2. Dispara webhook simulando notificação de pagamento com sucesso
         try {
           await fetch("/api/webhooks", {
             method: "POST",
@@ -217,7 +269,8 @@ export default function CheckoutModal({
               <span className="font-serif text-lg font-semibold tracking-wide text-stone-950 dark:text-white">
                 {step === "form" && "Dados de Entrega"}
                 {step === "payment" && "Forma de Pagamento"}
-                {step === "processing" && "Processando Pagamento"}
+                {step === "processing" && "Gerando Cobrança Segura"}
+                {step === "pix_awaiting" && "Pague com PIX (Asaas)"}
                 {step === "success" && "Pedido Confirmado"}
               </span>
               {step !== "processing" && step !== "success" && (
@@ -258,7 +311,18 @@ export default function CheckoutModal({
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold text-stone-500 uppercase">Telefone</label>
+                    <label className="text-[10px] font-bold text-stone-500 uppercase">CPF (obrigatório para PIX/Nota)</label>
+                    <input 
+                      type="text" 
+                      required
+                      placeholder="000.000.000-00"
+                      value={cpf}
+                      onChange={(e) => setCpf(e.target.value)}
+                      className="bg-white border border-stone-300 px-3 py-2 text-xs rounded-sm focus:outline-none focus:border-brand-gold dark:bg-stone-950 dark:border-stone-850 dark:text-white"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-bold text-stone-500 uppercase">Telefone / WhatsApp</label>
                     <input 
                       type="tel" 
                       required
@@ -268,17 +332,18 @@ export default function CheckoutModal({
                       className="bg-white border border-stone-300 px-3 py-2 text-xs rounded-sm focus:outline-none focus:border-brand-gold dark:bg-stone-950 dark:border-stone-850 dark:text-white"
                     />
                   </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[10px] font-bold text-stone-500 uppercase">CEP</label>
-                    <input 
-                      type="text" 
-                      required
-                      placeholder="00000-000"
-                      value={zipcode}
-                      onChange={(e) => setZipcode(e.target.value)}
-                      className="bg-white border border-stone-300 px-3 py-2 text-xs rounded-sm focus:outline-none focus:border-brand-gold dark:bg-stone-950 dark:border-stone-850 dark:text-white"
-                    />
-                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-bold text-stone-500 uppercase">CEP</label>
+                  <input 
+                    type="text" 
+                    required
+                    placeholder="00000-000"
+                    value={zipcode}
+                    onChange={(e) => setZipcode(e.target.value)}
+                    className="bg-white border border-stone-300 px-3 py-2 text-xs rounded-sm focus:outline-none focus:border-brand-gold dark:bg-stone-950 dark:border-stone-850 dark:text-white"
+                  />
                 </div>
 
                 <div className="grid grid-cols-3 gap-4">
@@ -464,6 +529,76 @@ export default function CheckoutModal({
                     PAGAR R$ {total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                   </button>
                 </div>
+              </div>
+            )}
+
+            {/* Step 3.5: PIX Dinâmico Real (Asaas) */}
+            {step === "pix_awaiting" && (
+              <div className="mt-6 space-y-5 text-center">
+                <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/20 p-4">
+                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                    PIX gerado com 5% OFF! Pedido #{orderId.slice(0, 8).toUpperCase()}
+                  </p>
+                  <p className="text-xl font-bold text-stone-950 dark:text-white mt-1">
+                    R$ {total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                  </p>
+                </div>
+
+                {realPixQrCode && (
+                  <div className="flex justify-center">
+                    <div className="bg-white p-3 rounded-xl border border-stone-200 shadow-xs">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`data:image/png;base64,${realPixQrCode}`}
+                        alt="QR Code PIX Asaas FEMMI Joias"
+                        className="h-44 w-44 object-contain"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="text-left bg-white dark:bg-stone-950 p-3 rounded-lg border border-stone-200 dark:border-stone-800">
+                  <span className="text-[10px] font-bold uppercase text-stone-400 block mb-1">
+                    Código PIX Copia-e-Cola (válido por 30 min)
+                  </span>
+                  <p className="text-[10px] font-mono text-stone-700 dark:text-stone-300 break-all line-clamp-3 select-all">
+                    {realPixCopyPaste}
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(realPixCopyPaste);
+                      setIsCopied(true);
+                      setTimeout(() => setIsCopied(false), 2500);
+                    }}
+                    className="w-full h-11 rounded-md bg-stone-950 text-white dark:bg-brand-gold dark:text-stone-950 text-xs font-bold uppercase tracking-wider hover:bg-brand-gold hover:text-white transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    {isCopied ? (
+                      <>
+                        Código PIX Copiado! <ClipboardCheck className="h-4 w-4" />
+                      </>
+                    ) : (
+                      "Copiar Código PIX"
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={checkingPayment}
+                    onClick={() => checkPixPaymentStatus(orderId)}
+                    className="w-full h-10 rounded-md border border-stone-300 dark:border-stone-700 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:border-brand-gold hover:text-brand-gold transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    {checkingPayment && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    Já paguei — Verificar confirmação agora
+                  </button>
+                </div>
+
+                <p className="text-[11px] text-stone-400">
+                  Assim que o banco confirmar o PIX, esta tela atualiza automaticamente em poucos segundos.
+                </p>
               </div>
             )}
 

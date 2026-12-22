@@ -35,13 +35,20 @@ export interface AsaasCustomer {
 // ─── Funções Internas ─────────────────────────────────────────────────────────
 
 /** Cria ou recupera um customer no Asaas pelo e-mail */
-async function findOrCreateCustomer(email: string, name: string): Promise<AsaasCustomer> {
+async function findOrCreateCustomer(
+  email: string,
+  name: string,
+  cpfCnpj?: string
+): Promise<AsaasCustomer> {
+  const apiKey = (process.env.ASAAS_API_KEY || "").trim();
+  const cleanCpf = (cpfCnpj || "").replace(/\D/g, "");
+
   // Tenta encontrar customer existente por e-mail
   const searchRes = await fetch(
     `${ASAAS_BASE_URL}/customers?email=${encodeURIComponent(email)}&limit=1`,
     {
       headers: {
-        "access_token": ASAAS_API_KEY,
+        access_token: apiKey,
         "Content-Type": "application/json",
       },
     }
@@ -50,20 +57,33 @@ async function findOrCreateCustomer(email: string, name: string): Promise<AsaasC
   if (searchRes.ok) {
     const searchData = await searchRes.json();
     if (searchData.data && searchData.data.length > 0) {
-      return { id: searchData.data[0].id };
+      const existing = searchData.data[0];
+      // Se o customer existente não tem CPF e agora recebemos CPF, atualiza no Asaas
+      if (!existing.cpfCnpj && cleanCpf.length >= 11) {
+        await fetch(`${ASAAS_BASE_URL}/customers/${existing.id}`, {
+          method: "PUT",
+          headers: {
+            access_token: apiKey,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ cpfCnpj: cleanCpf }),
+        }).catch(() => {});
+      }
+      return { id: existing.id };
     }
   }
 
-  // Cria novo customer
+  // Cria novo customer (com CPF/CNPJ obrigatório pelo Asaas em produção)
   const createRes = await fetch(`${ASAAS_BASE_URL}/customers`, {
     method: "POST",
     headers: {
-      "access_token": ASAAS_API_KEY,
+      access_token: apiKey,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
       name: name || email,
       email,
+      ...(cleanCpf.length >= 11 ? { cpfCnpj: cleanCpf } : {}),
       notificationDisabled: false,
     }),
   });
@@ -86,9 +106,11 @@ async function findOrCreateCustomer(email: string, name: string): Promise<AsaasC
 export async function createPixCharge(
   order: { id: string; totalAmount: number },
   buyerEmail: string,
-  buyerName: string = "Cliente FEMMI"
+  buyerName: string = "Cliente FEMMI",
+  buyerCpf?: string
 ): Promise<PixChargeResult> {
-  const customer = await findOrCreateCustomer(buyerEmail, buyerName);
+  const apiKey = (process.env.ASAAS_API_KEY || "").trim();
+  const customer = await findOrCreateCustomer(buyerEmail, buyerName, buyerCpf);
 
   // Data de expiração: 30 minutos a partir de agora
   const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
@@ -98,7 +120,7 @@ export async function createPixCharge(
   const chargeRes = await fetch(`${ASAAS_BASE_URL}/payments`, {
     method: "POST",
     headers: {
-      "access_token": ASAAS_API_KEY,
+      access_token: apiKey,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
