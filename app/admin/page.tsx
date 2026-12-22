@@ -6,6 +6,7 @@ import Image from "next/image";
 import { signOut } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import AdminCouponsTab from "@/components/AdminCouponsTab";
+import AdminOrdersTab from "@/components/AdminOrdersTab";
 import { 
   Sparkles, 
   Upload, 
@@ -58,7 +59,7 @@ interface Banner {
 }
 
 export default function AdminPage() {
-  const [activeTab, setActiveTab] = useState<"products" | "banners" | "coupons" | "settings">("products");
+  const [activeTab, setActiveTab] = useState<"products" | "banners" | "coupons" | "orders" | "settings">("products");
   
   // Product Form states
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
@@ -594,6 +595,16 @@ export default function AdminPage() {
                 }`}
               >
                 Cupons
+              </button>
+              <button
+                onClick={() => { setActiveTab("orders"); setMessage(null); }}
+                className={`px-4 py-1.5 rounded-md text-xs font-semibold tracking-wide transition-all ${
+                  activeTab === "orders"
+                    ? "bg-white text-stone-950 shadow-sm dark:bg-stone-900 dark:text-white"
+                    : "text-stone-500 hover:text-stone-850 dark:text-stone-400 dark:hover:text-stone-200"
+                }`}
+              >
+                Pedidos
               </button>
               <button
                 onClick={() => { setActiveTab("settings"); setMessage(null); }}
@@ -1513,6 +1524,7 @@ export default function AdminPage() {
         )}
 
         {activeTab === "coupons" && <AdminCouponsTab />}
+        {activeTab === "orders" && <AdminOrdersTab />}
 
       </main>
     </div>

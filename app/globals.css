@@ -3,25 +3,31 @@
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
-  
+
   --color-brand-gold: #c5a880;
   --color-brand-gold-dark: #a68a62;
-  --color-brand-gold-light: #e2d4c0;
-  
-  --color-luxury-black: #0c0c0e;
-  --color-luxury-charcoal: #1c1c1f;
+  --color-brand-gold-light: #e5d8c5;
+  --color-brand-cream: #fbf8f3;
+  --color-brand-sand: #f4ede3;
+
+  --color-luxury-black: #161412;
+  --color-luxury-charcoal: #26221f;
 }
 
 :root {
-  --background: #fafaf9;
-  --foreground: #1c1c1f;
+  --background: #fbf8f3;
+  --foreground: #1f1b18;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0c0c0e;
-    --foreground: #f4f4f5;
+    --background: #0f0e0d;
+    --foreground: #f5f2ed;
   }
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -32,4 +38,13 @@ body {
 
 .font-serif {
   font-family: var(--font-serif);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, CreditCard, QrCode, ClipboardCheck, ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 
@@ -35,12 +36,20 @@ export default function CheckoutModal({
   onSuccess,
   pixKey = "contato@femmijoias.com.br"
 }: CheckoutModalProps) {
+  const { data: session } = useSession();
   const [step, setStep] = useState<"form" | "payment" | "processing" | "success">("form");
   const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
   
   // Form states
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+
+  useEffect(() => {
+    if (session?.user) {
+      if (!name && session.user.name) setName(session.user.name);
+      if (!email && session.user.email) setEmail(session.user.email);
+    }
+  }, [session, isOpen]);
   const [phone, setPhone] = useState("");
   const [zipcode, setZipcode] = useState("");
   const [address, setAddress] = useState("");
@@ -59,7 +68,10 @@ export default function CheckoutModal({
   const [isCopied, setIsCopied] = useState(false);
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const afterCoupon = Math.max(0, subtotal - discountAmount);
+  const totalUnits = items.reduce((sum, item) => sum + item.quantity, 0);
+  const progressivePercent = totalUnits >= 3 ? 10 : totalUnits === 2 ? 5 : 0;
+  const progressiveDiscount = Number((subtotal * (progressivePercent / 100)).toFixed(2));
+  const afterCoupon = Math.max(0, subtotal - progressiveDiscount - discountAmount);
   const pixDiscount = paymentMethod === "pix" ? Number((afterCoupon * 0.05).toFixed(2)) : 0;
   const total = Number((afterCoupon - pixDiscount + shippingPrice).toFixed(2));
 
@@ -76,17 +88,33 @@ export default function CheckoutModal({
     setStep("processing");
 
     try {
-      // 1. Envia pedido para API de checkout
+      let utmData: { utmSource?: string; utmCampaign?: string } = {};
+      try {
+        const savedUtm = localStorage.getItem("femmi_utm");
+        if (savedUtm) utmData = JSON.parse(savedUtm);
+      } catch {}
+
+      // 1. Envia pedido completo para API de checkout (com endereço e UTMs)
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          name,
           email,
+          phone,
+          zipcode,
+          address,
+          number,
+          city,
+          state,
           couponCode: couponCode || undefined,
           shippingPrice,
+          shippingService: shippingName,
           paymentMethod,
+          utmSource: utmData.utmSource,
+          utmCampaign: utmData.utmCampaign,
           items: items.map(i => ({ productId: i.id, quantity: i.quantity }))
         })
       });

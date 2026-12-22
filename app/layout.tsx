@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import Analytics from "@/components/Analytics";
+import ConciergeWidget from "@/components/ConciergeWidget";
+import WelcomeLeadModal from "@/components/WelcomeLeadModal";
 import Providers from "./providers";
 
 const inter = Inter({
@@ -30,10 +32,12 @@ export default function RootLayout({
       lang="pt-BR"
       className={`${inter.variable} ${playfair.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900 font-sans">
+      <body className="min-h-full flex flex-col bg-[#fbf8f3] text-[#1f1b18] dark:bg-[#0f0e0d] dark:text-[#f5f2ed] font-sans">
         <Providers>
           <Analytics />
           {children}
+          <ConciergeWidget />
+          <WelcomeLeadModal />
         </Providers>
       </body>
     </html>

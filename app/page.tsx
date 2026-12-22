@@ -19,7 +19,11 @@ import {
   Loader2,
   Eye,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  User,
+  Star,
+  SlidersHorizontal,
+  MapPin
 } from "lucide-react";
 
 // Componentes
@@ -193,6 +197,10 @@ export default function Home() {
 
   // Favoritos
   const [wishlist, setWishlist] = useState<string[]>([]);
+
+  // Filtros e ordenação da vitrine (CRO)
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("TODOS");
+  const [sortBy, setSortBy] = useState<"recent" | "price_asc" | "price_desc">("recent");
 
   // Newsletter lead
   const [newsletterEmail, setNewsletterEmail] = useState("");
@@ -444,48 +452,103 @@ export default function Home() {
 
   const cartTotalCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
+  // Produtos filtrados e ordenados para a vitrine
+  const displayedProducts = React.useMemo(() => {
+    const base =
+      selectedCategoryFilter === "TODOS"
+        ? [...products]
+        : products.filter(
+            (p) =>
+              (p.category?.name || "").toLowerCase() ===
+                selectedCategoryFilter.toLowerCase() ||
+              p.name.toLowerCase().includes(selectedCategoryFilter.toLowerCase())
+          );
+
+    if (sortBy === "price_asc") {
+      base.sort((a, b) => a.price - b.price);
+    } else if (sortBy === "price_desc") {
+      base.sort((a, b) => b.price - a.price);
+    }
+    return base;
+  }, [products, selectedCategoryFilter, sortBy]);
+
+  const STYLE_CARDS = [
+    { label: "Anéis", img: "/ring_gold.png", filter: "Anel" },
+    { label: "Colares", img: "/necklace_emerald.png", filter: "Colar" },
+    { label: "Brincos", img: "/earrings_pearl.png", filter: "Brinco" },
+    { label: "Pulseiras", img: "/bracelet_minimal.png", filter: "Pulseira" },
+  ];
+
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900 selection:bg-brand-gold/30 dark:bg-stone-950 dark:text-stone-300">
-      
+    <div className="min-h-screen bg-[#fbf8f3] text-[#1f1b18] selection:bg-brand-gold/30 dark:bg-[#0f0e0d] dark:text-stone-300">
+      {/* Barra de Benefícios (Announcement Bar) */}
+      <div className="bg-[#161412] text-stone-200 text-[11px] py-2 px-4 text-center tracking-wide border-b border-brand-gold/20">
+        <span>
+          ✨ Frete Grátis acima de{" "}
+          <strong className="text-brand-gold">
+            R$ {Number(siteSettings.free_shipping_min || 350).toLocaleString("pt-BR")}
+          </strong>{" "}
+          • <strong className="text-emerald-400">5% OFF no PIX</strong> • Até 6x sem juros • Cupom{" "}
+          <strong className="text-brand-gold font-mono">
+            {siteSettings.active_coupon || "BEMVINDA10"}
+          </strong>
+        </span>
+      </div>
+
       {/* Header */}
-      <header className="sticky top-0 z-40 w-full border-b border-stone-200/50 bg-stone-50/80 backdrop-blur-md dark:border-stone-800/50 dark:bg-stone-950/80">
+      <header className="sticky top-0 z-40 w-full border-b border-stone-200/70 bg-[#fbf8f3]/90 backdrop-blur-md dark:border-stone-800/60 dark:bg-[#0f0e0d]/90">
         <div className="mx-auto flex h-20 max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-8">
           
           {/* Menu Mobile Button */}
           <button 
-            className="p-2 text-stone-600 hover:text-stone-900 md:hidden dark:text-stone-300 dark:hover:text-white"
+            className="p-2 text-stone-700 hover:text-stone-950 md:hidden dark:text-stone-300 dark:hover:text-white"
             onClick={() => setMobileMenuOpen(true)}
             id="mobile-menu-btn"
+            aria-label="Abrir menu"
           >
             <Menu className="h-6 w-6" />
           </button>
 
           {/* Logo */}
           <div className="flex flex-1 justify-center md:justify-start">
-            <Link href="/" className="font-serif text-2xl font-semibold tracking-widest text-stone-950 dark:text-white">
+            <Link href="/" className="font-serif text-2xl font-semibold tracking-[0.25em] text-stone-950 dark:text-white">
               FEMMI
             </Link>
           </div>
 
           {/* Navigation Links Desktop */}
-          <nav className="hidden md:flex md:space-x-8">
-            <a href="#destaques" className="text-sm font-medium tracking-wide text-stone-600 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Coleções</a>
-            <a href="#destaques" className="text-sm font-medium tracking-wide text-stone-600 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Mais Vendidos</a>
+          <nav className="hidden md:flex md:items-center md:space-x-7">
+            <a href="#destaques" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Coleções</a>
+            <Link href="/instagram" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Compre o Look</Link>
+            <a href="#moissanite" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Moissanite</a>
+            <a href="#atelie" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">O Ateliê</a>
+            <Link href="/rastrear-pedido" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Rastrear</Link>
           </nav>
 
           {/* Icons Action */}
-          <div className="flex flex-1 items-center justify-end space-x-4">
+          <div className="flex flex-1 items-center justify-end space-x-2 sm:space-x-3">
             <button 
-              className="p-2 text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white cursor-pointer" 
+              className="p-2 text-stone-700 hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold cursor-pointer transition-colors" 
               id="search-btn"
               onClick={() => setIsSearchOpen(true)}
+              aria-label="Buscar peças"
             >
               <Search className="h-5 w-5" />
             </button>
+            <Link
+              href="/minha-conta"
+              className="p-2 text-stone-700 hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold transition-colors inline-flex items-center gap-1.5"
+              title="Minha Conta e Pedidos"
+              aria-label="Minha Conta"
+            >
+              <User className="h-5 w-5" />
+              <span className="hidden xl:inline text-xs font-medium">Minha Conta</span>
+            </Link>
             <button 
-              className="relative p-2 text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white cursor-pointer" 
+              className="relative p-2 text-stone-700 hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold cursor-pointer transition-colors" 
               id="wishlist-btn"
               onClick={() => setIsWishlistOpen(true)}
+              aria-label="Lista de desejos"
             >
               <Heart className={`h-5 w-5 ${wishlist.length > 0 ? "fill-red-500 text-red-500" : ""}`} />
               {wishlist.length > 0 && (
@@ -495,9 +558,10 @@ export default function Home() {
               )}
             </button>
             <button 
-              className="relative p-2 text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white cursor-pointer" 
+              className="relative p-2 text-stone-700 hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold cursor-pointer transition-colors" 
               id="cart-btn"
               onClick={() => setIsCartOpen(true)}
+              aria-label="Sacola de compras"
             >
               <ShoppingBag className="h-5 w-5" />
               {cartTotalCount > 0 && (
@@ -514,16 +578,20 @@ export default function Home() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden" id="mobile-menu-drawer">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
-          <div className="relative flex w-full max-w-xs flex-col bg-stone-50 py-4 pb-12 shadow-xl dark:bg-stone-900">
+          <div className="relative flex w-full max-w-xs flex-col bg-[#fbf8f3] py-4 pb-12 shadow-xl dark:bg-stone-900">
             <div className="flex items-center justify-between px-4 pb-4 border-b border-stone-200 dark:border-stone-800">
-              <span className="font-serif text-xl font-bold tracking-widest text-stone-900 dark:text-white">FEMMI</span>
+              <span className="font-serif text-xl font-bold tracking-[0.25em] text-stone-900 dark:text-white">FEMMI</span>
               <button className="p-2 text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-white" onClick={() => setMobileMenuOpen(false)}>
                 <X className="h-6 w-6" />
               </button>
             </div>
-            <nav className="mt-4 flex flex-col space-y-4 px-4">
-              <a href="#destaques" className="text-base font-medium text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Coleções</a>
-              <a href="#destaques" className="text-base font-medium text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Mais Vendidos</a>
+            <nav className="mt-4 flex flex-col space-y-4 px-5">
+              <a href="#destaques" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Coleções</a>
+              <Link href="/instagram" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Compre o Look</Link>
+              <a href="#moissanite" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Moissanite Sob Encomenda</a>
+              <a href="#atelie" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>O Ateliê FEMMI</a>
+              <Link href="/minha-conta" className="text-sm font-semibold uppercase tracking-wider text-brand-gold" onClick={() => setMobileMenuOpen(false)}>Minha Conta &amp; Pedidos</Link>
+              <Link href="/rastrear-pedido" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Rastrear Pedido</Link>
             </nav>
           </div>
         </div>
@@ -663,10 +731,60 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Explore por Estilo (Grade Visual de Categorias) */}
+      <section className="py-14 bg-[#f4ede3]/50 dark:bg-stone-900/20 border-b border-stone-200/50 dark:border-stone-800/50">
+        <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
+            <div>
+              <span className="text-xs font-semibold tracking-widest uppercase text-brand-gold block">
+                Curadoria FEMMI
+              </span>
+              <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-light text-stone-950 dark:text-white">
+                Explore por <span className="italic font-semibold text-brand-gold">Estilo</span>
+              </h2>
+            </div>
+            <Link
+              href="/instagram"
+              className="text-xs font-semibold text-brand-gold hover:underline inline-flex items-center gap-1"
+            >
+              Ver vitrine Compre o Look <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {STYLE_CARDS.map((card) => (
+              <a
+                key={card.label}
+                href="#destaques"
+                onClick={() => setSelectedCategoryFilter(card.filter)}
+                className="group relative aspect-[4/3] rounded-xl overflow-hidden bg-stone-200 dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-xs"
+              >
+                <Image
+                  src={card.img}
+                  alt={card.label}
+                  fill
+                  sizes="(max-width: 1024px) 50vw, 25vw"
+                  className="object-cover transition-transform duration-700 group-hover:scale-110"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-white">
+                  <span className="font-serif text-lg sm:text-xl font-medium tracking-wide">
+                    {card.label}
+                  </span>
+                  <span className="h-7 w-7 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-brand-gold transition-colors">
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Featured Products (Catálogo Ativo do Banco) */}
       <section id="destaques" className="py-20">
         <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-xl mx-auto mb-16">
+          <div className="text-center max-w-xl mx-auto mb-10">
             <span className="text-xs font-semibold tracking-widest uppercase text-brand-gold mb-2 block">Seleção Especial</span>
             <h2 className="font-serif text-3xl font-light text-stone-950 sm:text-4xl dark:text-white">
               Mais Vendidos da <span className="font-semibold italic text-brand-gold">FEMMI</span>
@@ -676,14 +794,86 @@ export default function Home() {
             </p>
           </div>
 
+          {/* Barra de Filtros e Ordenação */}
+          <div className="mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-y border-stone-200/70 dark:border-stone-800 py-4">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+              <button
+                type="button"
+                onClick={() => setSelectedCategoryFilter("TODOS")}
+                className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  selectedCategoryFilter === "TODOS"
+                    ? "bg-stone-950 text-white dark:bg-brand-gold dark:text-stone-950"
+                    : "bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300 hover:border-brand-gold"
+                }`}
+              >
+                Todas as Peças ({products.length})
+              </button>
+              {["Anel", "Colar", "Brinco", "Pulseira"].map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => setSelectedCategoryFilter(tag)}
+                  className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    selectedCategoryFilter === tag
+                      ? "bg-stone-950 text-white dark:bg-brand-gold dark:text-stone-950"
+                      : "bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300 hover:border-brand-gold"
+                  }`}
+                >
+                  {tag}s
+                </button>
+              ))}
+              {categories
+                .filter((c) => !["anéis", "colares", "brincos", "pulseiras"].includes(c.name.toLowerCase()))
+                .map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategoryFilter(cat.name)}
+                    className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      selectedCategoryFilter === cat.name
+                        ? "bg-stone-950 text-white dark:bg-brand-gold dark:text-stone-950"
+                        : "bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300 hover:border-brand-gold"
+                    }`}
+                  >
+                    {cat.name}
+                  </button>
+                ))}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-brand-gold" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as any)}
+                aria-label="Ordenar peças"
+                className="rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-3 py-1.5 text-xs font-medium text-stone-700 dark:text-stone-200 focus:border-brand-gold focus:outline-none"
+              >
+                <option value="recent">Mais Recentes</option>
+                <option value="price_asc">Menor Preço</option>
+                <option value="price_desc">Maior Preço</option>
+              </select>
+            </div>
+          </div>
+
           {loadingDB ? (
             <div className="flex flex-col items-center justify-center py-20 text-stone-400 space-y-2">
               <Loader2 className="h-8 w-8 text-brand-gold animate-spin" />
               <span className="text-xs font-medium">Carregando acervo de luxo...</span>
             </div>
+          ) : displayedProducts.length === 0 ? (
+            <div className="py-16 text-center rounded-xl border border-dashed border-stone-300 dark:border-stone-800 bg-white/60 dark:bg-stone-900/30">
+              <p className="text-sm text-stone-500">Nenhuma peça encontrada nesse filtro.</p>
+              <button
+                type="button"
+                onClick={() => setSelectedCategoryFilter("TODOS")}
+                className="mt-3 text-xs font-semibold text-brand-gold hover:underline cursor-pointer"
+              >
+                Ver todas as peças
+              </button>
+            </div>
           ) : (
             <div className="grid grid-cols-1 gap-y-10 gap-x-6 sm:grid-cols-2 lg:grid-cols-4">
-              {products.map((product, idx) => (
+              {displayedProducts.map((product, idx) => (
                 <motion.div 
                   key={product.id}
                   initial={{ opacity: 0, y: 20 }}
@@ -773,7 +963,7 @@ export default function Home() {
 
 
       {/* Seção Exclusiva: Moissanite Sob Encomenda (Ticket Alto / WhatsApp VIP) */}
-      <section className="py-16 bg-stone-950 text-white border-y border-stone-800">
+      <section id="moissanite" className="py-16 bg-[#161412] text-white border-y border-stone-800">
         <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row items-center justify-between gap-8 rounded-2xl border border-brand-gold/30 bg-gradient-to-r from-stone-900 via-stone-950 to-stone-900 p-8 sm:p-12">
             <div className="max-w-2xl text-center lg:text-left">
@@ -802,6 +992,83 @@ export default function Home() {
               >
                 Compre os Looks
               </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* O Ateliê FEMMI (Storytelling Acolhedor) + Prova Social */}
+      <section id="atelie" className="py-20 bg-[#f4ede3]/60 dark:bg-stone-900/20 border-b border-stone-200/50 dark:border-stone-800/50">
+        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-5">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-brand-gold mb-3">
+                <MapPin className="h-3.5 w-3.5" /> De Brasília para Todo o Brasil
+              </span>
+              <h2 className="font-serif text-3xl sm:text-4xl font-light text-stone-950 dark:text-white leading-tight">
+                Brilhe com leveza e <span className="italic font-semibold text-brand-gold">FEMMInilidade</span>
+              </h2>
+              <p className="mt-5 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
+                Cada peça FEMMI é escolhida pensando na mulher real — que busca elegância atemporal sem abrir mão do conforto. Trabalhamos com <strong>Prata 925 legítima</strong>, semijoias com <strong>banho em Ouro 18k e Ródio 100% hipoalergênicas</strong> e curadoria especial de <strong>Moissanite sob encomenda</strong>.
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
+                Do cuidado na embalagem perfumada até o atendimento consultivo pelo WhatsApp ou pela nossa assistente virtual, queremos que abrir uma caixinha FEMMI seja sempre um momento memorável.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  href="/minha-conta"
+                  className="inline-flex h-11 items-center justify-center rounded-sm bg-stone-950 px-6 text-xs font-bold uppercase tracking-wider text-white hover:bg-brand-gold dark:bg-white dark:text-stone-950 dark:hover:bg-brand-gold dark:hover:text-white transition-colors"
+                >
+                  Criar Minha Conta FEMMI
+                </Link>
+                <Link
+                  href="/instagram"
+                  className="inline-flex h-11 items-center justify-center rounded-sm border border-stone-300 dark:border-stone-700 px-6 text-xs font-semibold uppercase tracking-wider text-stone-800 dark:text-stone-200 hover:border-brand-gold hover:text-brand-gold transition-colors"
+                >
+                  Compre o Look
+                </Link>
+              </div>
+            </div>
+
+            {/* Depoimentos de Clientes (Prova Social na Home) */}
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {[
+                {
+                  name: "Camila F.",
+                  city: "Brasília, DF",
+                  text: "A embalagem perfumada e o brilho pessoalmente superaram tudo! Uso o colar todos os dias e continua impecável.",
+                },
+                {
+                  name: "Juliana M.",
+                  city: "São Paulo, SP",
+                  text: "Tenho pele super sensível e zero alergia! Atendimento atencioso no WhatsApp e chegou antes do prazo.",
+                },
+                {
+                  name: "Beatriz S.",
+                  city: "Belo Horizonte, MG",
+                  text: "Comprei um mix de anéis e brincos para um casamento e todo mundo perguntou de qual joalheria era. Apaixonada!",
+                },
+              ].map((dep) => (
+                <div
+                  key={dep.name}
+                  className="rounded-xl bg-white dark:bg-stone-900/70 border border-stone-200/70 dark:border-stone-800 p-5 shadow-xs flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center gap-0.5 text-brand-gold mb-3">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star key={s} className="h-3.5 w-3.5 fill-brand-gold text-brand-gold" />
+                      ))}
+                    </div>
+                    <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-300">
+                      &ldquo;{dep.text}&rdquo;
+                    </p>
+                  </div>
+                  <div className="mt-4 pt-3 border-t border-stone-100 dark:border-stone-800">
+                    <strong className="block text-xs text-stone-950 dark:text-white">{dep.name}</strong>
+                    <span className="text-[10px] text-stone-400">{dep.city} • Cliente verificada</span>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>

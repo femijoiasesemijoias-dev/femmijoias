@@ -72,6 +72,10 @@ export default function CartDrawer({
   const [shippingError, setShippingError] = useState("");
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const totalUnits = items.reduce((sum, item) => sum + item.quantity, 0);
+  const progressivePercent = totalUnits >= 3 ? 10 : totalUnits === 2 ? 5 : 0;
+  const progressiveDiscount = Number((subtotal * (progressivePercent / 100)).toFixed(2));
+  const subtotalAfterProgressive = Math.max(0, subtotal - progressiveDiscount);
 
   // Progresso para Frete Grátis
   const remainingForFreeShipping = Math.max(0, freeShippingMin - subtotal);
@@ -165,10 +169,10 @@ export default function CartDrawer({
     setCouponError("");
   };
 
-  const discountAmount = subtotal * (discountPercent / 100);
+  const discountAmount = subtotalAfterProgressive * (discountPercent / 100);
   const shippingPrice = selectedShipping ? selectedShipping.price : 0;
-  const total = subtotal - discountAmount + shippingPrice;
-  const totalPix = (subtotal - discountAmount) * 0.95 + shippingPrice;
+  const total = subtotalAfterProgressive - discountAmount + shippingPrice;
+  const totalPix = (subtotalAfterProgressive - discountAmount) * 0.95 + shippingPrice;
 
   return (
     <>
@@ -239,6 +243,25 @@ export default function CartDrawer({
                     }`}
                     style={{ width: `${freeShippingProgress}%` }}
                   />
+                </div>
+                {/* Incentivo de Desconto Progressivo (Monte seu Mix) */}
+                <div className="mt-2.5 pt-2 border-t border-stone-100 dark:border-stone-800 text-[11px] flex items-center gap-1.5 text-stone-600 dark:text-stone-300">
+                  <Sparkles className="h-3.5 w-3.5 text-brand-gold shrink-0" />
+                  {totalUnits >= 3 ? (
+                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                      Mix VIP ativo: 10% OFF progressivo aplicado!
+                    </span>
+                  ) : totalUnits === 2 ? (
+                    <span>
+                      <strong>5% OFF progressivo ativo!</strong> Adicione +1 peça para ganhar{" "}
+                      <strong>10% OFF</strong>
+                    </span>
+                  ) : (
+                    <span>
+                      Leve 2 peças = <strong>5% OFF</strong> • Leve 3+ peças ={" "}
+                      <strong>10% OFF</strong>
+                    </span>
+                  )}
                 </div>
               </div>
             )}
@@ -486,6 +509,14 @@ export default function CartDrawer({
                     R$ {subtotal.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                   </span>
                 </div>
+                {progressiveDiscount > 0 && (
+                  <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                    <span>Desconto Mix ({progressivePercent}%)</span>
+                    <span>
+                      - R$ {progressiveDiscount.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                )}
                 {discountAmount > 0 && (
                   <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
                     <span>Cupom ({discountPercent}%)</span>

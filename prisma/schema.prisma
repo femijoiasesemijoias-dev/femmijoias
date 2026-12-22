@@ -105,10 +105,21 @@ model Order {
   pixCopyPaste    String?     // Código PIX copia-e-cola
   pixExpiresAt    DateTime?   // Expiração do PIX dinâmico
   paymentMethod   String?     // "pix" | "card"
-  // Logística (Melhor Envio)
+  // Logística (Melhor Envio) & Dados do Comprador
+  customerName    String?
+  customerEmail   String?
+  customerPhone   String?
+  shippingZipcode String?
+  shippingAddress String?
+  shippingNumber  String?
+  shippingCity    String?
+  shippingState   String?
   trackingCode    String?     // Código de rastreio dos Correios
   shippingService String?     // "pac" | "sedex"
   shippingPrice   Float       @default(0)
+  // Atribuição de Marketing (UTM)
+  utmSource       String?
+  utmCampaign     String?
   // Pós-venda
   deliveredAt     DateTime?   // Data de entrega confirmada
   postSaleSent    Boolean     @default(false) // E-mail de pós-venda enviado

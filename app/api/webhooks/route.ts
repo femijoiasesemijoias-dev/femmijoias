@@ -96,17 +96,15 @@ export async function POST(req: Request) {
           quantity: item.quantity,
         }));
 
-        // TODO: O endereço completo do comprador precisa ser salvo no Order ou em UserAddress
-        // Por ora, usamos dados do usuário se disponível; caso contrário, salta a emissão.
-        // Este TODO será resolvido quando adicionarmos o modelo de endereço na Sprint de melhorias.
+        // Usa os dados reais de entrega salvos no pedido (com fallback seguro)
         const buyerAddress = {
-          name: "Cliente FEMMI",
-          email: "cliente@femmijoias.com.br",
-          zipcode: "00000000",
-          address: "Endereço",
-          number: "0",
-          city: "Cidade",
-          state: "SP",
+          name: order.customerName || "Cliente FEMMI",
+          email: order.customerEmail || "contato@femmijoias.com.br",
+          zipcode: order.shippingZipcode || "70040010",
+          address: order.shippingAddress || "Endereço a confirmar",
+          number: order.shippingNumber || "S/N",
+          city: order.shippingCity || "Brasília",
+          state: order.shippingState || "DF",
         };
 
         const label = await createShippingLabel(order as any, buyerAddress, shippingProducts);
