@@ -1,25 +1,12 @@
 /**
- * lib/shipping.ts — Helper de Frete (Melhor Envio)
+ * lib/shipping.ts — Motor de Multi-cotação de Frete (SuperFrete + Melhor Envio)
  *
- * Abstrai todas as chamadas à API do Melhor Envio para:
- * 1. Calcular opções de frete em tempo real com base no CEP e dimensões dos produtos
- * 2. Emitir etiqueta de envio automaticamente após pagamento aprovado
- *
- * Documentação Melhor Envio: https://docs.melhorenvio.com.br/
+ * Executa cotações em paralelo (Promise.allSettled) nas duas transportadoras/hubs,
+ * aplica dimensões mínimas dos Correios (ideal para semijoias, incluindo Mini Envios),
+ * ordena do menor preço para o maior e mantém resiliência caso um dos hubs oscile.
  */
 
-const MELHOR_ENVIO_BASE_URL =
-  process.env.MELHOR_ENVIO_SANDBOX === "true"
-    ? "https://sandbox.melhorenvio.com.br/api/v2"
-    : "https://melhorenvio.com.br/api/v2";
-
-const MELHOR_ENVIO_TOKEN = process.env.MELHOR_ENVIO_TOKEN!;
-const STORE_ZIPCODE = (process.env.STORE_ZIPCODE ?? "01310100").replace(/\D/g, "");
-
-// User-Agent obrigatório pela API do Melhor Envio
-const APP_USER_AGENT = "FEMMI Joias (contato@femmijoias.com.br)";
-
-// ─── Tipos ───────────────────────────────────────────────────────────────────
+const APP_USER_AGENT = "FEMMI Joias/1.0 (contato@femmijoias.com.br)";
 
 export interface ShippingProduct {
   weightGrams: number;
@@ -30,118 +17,269 @@ export interface ShippingProduct {
 }
 
 export interface ShippingOption {
-  id: string;       // Identificador único da opção (ex: "pac", "sedex")
-  name: string;     // Nome legível (ex: "PAC - Correios")
-  price: number;    // Preço em reais
-  deliveryDays: number; // Prazo em dias úteis
-  deliveryTime: string; // Texto formatado (ex: "3 a 5 dias úteis")
-  carrierId: number;    // ID interno da transportadora no Melhor Envio
-  serviceId: number;    // ID do serviço no Melhor Envio (para emitir etiqueta)
+  id: string;
+  name: string;
+  provider: "superfrete" | "melhor_envio" | "fallback";
+  providerLabel: string;
+  price: number;
+  deliveryDays: number;
+  deliveryTime: string;
+  carrierId: number;
+  serviceId: number;
+  isCheapest?: boolean;
 }
 
 export interface ShippingLabel {
   trackingCode: string;
-  labelUrl: string; // URL para download/impressão da etiqueta
+  labelUrl: string;
 }
 
-// ─── Funções Exportadas ───────────────────────────────────────────────────────
+function getStoreZipcode(): string {
+  // Padrão Brasília/DF caso STORE_ZIPCODE ainda não tenha sido configurado
+  return (process.env.STORE_ZIPCODE ?? "70040010").replace(/\D/g, "");
+}
+
+function buildPackageDimensions(products: ShippingProduct[]) {
+  const totalWeightKg = products.reduce(
+    (sum, p) => sum + (p.weightGrams / 1000) * p.quantity,
+    0
+  );
+  // Dimensões mínimas exigidas pelos Correios (PAC / SEDEX / Mini Envios)
+  const height = Math.max(2, ...products.map((p) => p.heightCm || 2));
+  const width = Math.max(11, ...products.map((p) => p.widthCm || 11));
+  const length = Math.max(16, ...products.map((p) => p.lengthCm || 16));
+  const weight = Number(Math.max(totalWeightKg, 0.1).toFixed(3));
+
+  return { height, width, length, weight };
+}
 
 /**
- * Calcula as opções de frete em tempo real via Melhor Envio.
- * Agrupa as dimensões de todos os produtos do carrinho.
+ * Cotação em tempo real via API oficial da SuperFrete (PAC, SEDEX e Mini Envios).
+ */
+export async function calculateSuperFrete(
+  destinationZipcode: string,
+  products: ShippingProduct[]
+): Promise<ShippingOption[]> {
+  const token = process.env.SUPERFRETE_TOKEN?.trim();
+  if (!token) return [];
+
+  const baseUrl =
+    process.env.SUPERFRETE_SANDBOX === "true"
+      ? "https://sandbox.superfrete.com/api/v0"
+      : "https://api.superfrete.com/api/v0";
+
+  const cleanZip = destinationZipcode.replace(/\D/g, "");
+  const pkg = buildPackageDimensions(products);
+
+  const payload = {
+    from: { postal_code: getStoreZipcode() },
+    to: { postal_code: cleanZip },
+    services: "1,2,17", // 1 = PAC, 2 = SEDEX, 17 = Mini Envios
+    options: {
+      own_hand: false,
+      receipt: false,
+      insurance_value: 0,
+      use_insurance_value: false,
+    },
+    package: pkg,
+  };
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 7000);
+
+  try {
+    const response = await fetch(`${baseUrl}/calculator`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "User-Agent": APP_USER_AGENT,
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      const err = await response.text().catch(() => "");
+      throw new Error(`SuperFrete HTTP ${response.status}: ${err.slice(0, 200)}`);
+    }
+
+    const data = await response.json();
+    const list = Array.isArray(data) ? data : [];
+
+    return list
+      .filter((s: any) => !s.error && Number(s.price) > 0)
+      .map((s: any) => {
+        const days = Number(s.delivery_time ?? s.delivery_range?.max ?? 5);
+        return {
+          id: `sf_${s.id ?? s.name}`,
+          name: `${s.name} (${s.company?.name ?? "Correios"})`,
+          provider: "superfrete" as const,
+          providerLabel: "SuperFrete",
+          price: Number(Number(s.price).toFixed(2)),
+          deliveryDays: days,
+          deliveryTime: `${days} dia${days !== 1 ? "s" : ""} úte${days !== 1 ? "is" : "l"}`,
+          carrierId: Number(s.company?.id ?? 0),
+          serviceId: Number(s.id ?? 0),
+        };
+      });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * Cotação em tempo real via API oficial do Melhor Envio (PAC, SEDEX e Mini Envios).
  */
 export async function calculateShipping(
   destinationZipcode: string,
   products: ShippingProduct[]
 ): Promise<ShippingOption[]> {
-  const cleanZip = destinationZipcode.replace(/\D/g, "");
+  const token = process.env.MELHOR_ENVIO_TOKEN?.trim();
+  if (!token) return [];
 
-  // Agrega dimensões: maior altura/largura/comprimento + soma dos pesos
-  const totalWeight = products.reduce((sum, p) => sum + (p.weightGrams / 1000) * p.quantity, 0); // kg
-  const maxHeight = Math.max(...products.map((p) => p.heightCm));
-  const maxWidth = Math.max(...products.map((p) => p.widthCm));
-  const maxLength = Math.max(...products.map((p) => p.lengthCm));
+  const baseUrl =
+    process.env.MELHOR_ENVIO_SANDBOX === "true"
+      ? "https://sandbox.melhorenvio.com.br/api/v2"
+      : "https://melhorenvio.com.br/api/v2";
+
+  const cleanZip = destinationZipcode.replace(/\D/g, "");
+  const pkg = buildPackageDimensions(products);
 
   const payload = {
-    from: { postal_code: STORE_ZIPCODE },
+    from: { postal_code: getStoreZipcode() },
     to: { postal_code: cleanZip },
-    package: {
-      height: maxHeight,
-      width: maxWidth,
-      length: maxLength,
-      weight: Math.max(totalWeight, 0.1), // Mínimo 100g
-    },
+    package: pkg,
     options: {
       insurance_value: 0,
       receipt: false,
       own_hand: false,
     },
-    services: "1,2", // 1 = PAC, 2 = SEDEX (Correios via Melhor Envio)
+    services: "1,2,17", // PAC, SEDEX e Mini Envios
   };
 
-  const response = await fetch(`${MELHOR_ENVIO_BASE_URL}/me/shipment/calculate`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${MELHOR_ENVIO_TOKEN}`,
-      "Content-Type": "application/json",
-      "User-Agent": APP_USER_AGENT,
-      Accept: "application/json",
-    },
-    body: JSON.stringify(payload),
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 7000);
 
-  if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`Melhor Envio: Erro ao calcular frete — ${err}`);
+  try {
+    const response = await fetch(`${baseUrl}/me/shipment/calculate`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "User-Agent": APP_USER_AGENT,
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      const err = await response.text().catch(() => "");
+      throw new Error(`Melhor Envio HTTP ${response.status}: ${err.slice(0, 200)}`);
+    }
+
+    const data = await response.json();
+    const list = Array.isArray(data) ? data : [];
+
+    return list
+      .filter((s: any) => !s.error && Number(s.price) > 0)
+      .map((s: any) => {
+        const days = Number(s.delivery_time ?? 5);
+        return {
+          id: `me_${s.id ?? s.name}`,
+          name: `${s.name} (${s.company?.name ?? "Correios"})`,
+          provider: "melhor_envio" as const,
+          providerLabel: "Melhor Envio",
+          price: Number(Number(s.price).toFixed(2)),
+          deliveryDays: days,
+          deliveryTime: `${days} dia${days !== 1 ? "s" : ""} úte${days !== 1 ? "is" : "l"}`,
+          carrierId: Number(s.company?.id ?? 0),
+          serviceId: Number(s.id ?? 0),
+        };
+      });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * Multi-cotação paralela: consulta SuperFrete e Melhor Envio ao mesmo tempo,
+ * consolida e ordena pelo menor preço (e depois menor prazo).
+ */
+export async function calculateMultiCarrierShipping(
+  destinationZipcode: string,
+  products: ShippingProduct[]
+): Promise<ShippingOption[]> {
+  const [sfResult, meResult] = await Promise.allSettled([
+    calculateSuperFrete(destinationZipcode, products),
+    calculateShipping(destinationZipcode, products),
+  ]);
+
+  const combined: ShippingOption[] = [];
+
+  if (sfResult.status === "fulfilled") {
+    combined.push(...sfResult.value);
+  } else {
+    console.warn("[Shipping] Falha na cotação SuperFrete:", sfResult.reason);
   }
 
-  const data = await response.json();
+  if (meResult.status === "fulfilled") {
+    combined.push(...meResult.value);
+  } else {
+    console.warn("[Shipping] Falha na cotação Melhor Envio:", meResult.reason);
+  }
 
-  // Filtra serviços com erro e mapeia para o formato interno
-  const options: ShippingOption[] = (Array.isArray(data) ? data : [])
-    .filter((s: any) => !s.error)
-    .map((s: any) => ({
-      id: s.id?.toString() ?? s.name,
-      name: `${s.name} - ${s.company?.name ?? "Correios"}`,
-      price: Number(s.price ?? 0),
-      deliveryDays: s.delivery_time ?? 0,
-      deliveryTime: `${s.delivery_time} dia${s.delivery_time !== 1 ? "s" : ""} útil${s.delivery_time !== 1 ? "s" : ""}`,
-      carrierId: s.company?.id ?? 0,
-      serviceId: s.id ?? 0,
-    }));
+  combined.sort((a, b) => a.price - b.price || a.deliveryDays - b.deliveryDays);
 
-  return options;
+  if (combined.length > 0) {
+    combined[0].isCheapest = true;
+  }
+
+  return combined;
 }
 
 /**
  * Adiciona uma etiqueta ao carrinho do Melhor Envio e a compra.
  * Retorna o código de rastreio dos Correios.
  */
-export async function createShippingLabel(order: {
-  id: string;
-  totalAmount: number;
-  shippingService?: string | null;
-  shippingPrice?: number;
-}, buyerAddress: {
-  name: string;
-  email: string;
-  zipcode: string;
-  address: string;
-  number: string;
-  city: string;
-  state: string;
-}, products: ShippingProduct[]): Promise<ShippingLabel> {
-  // 1. Adicionar ao carrinho do Melhor Envio
+export async function createShippingLabel(
+  order: {
+    id: string;
+    totalAmount: number;
+    shippingService?: string | null;
+    shippingPrice?: number;
+  },
+  buyerAddress: {
+    name: string;
+    email: string;
+    zipcode: string;
+    address: string;
+    number: string;
+    city: string;
+    state: string;
+  },
+  products: ShippingProduct[]
+): Promise<ShippingLabel> {
+  const token = process.env.MELHOR_ENVIO_TOKEN?.trim() || "";
+  const baseUrl =
+    process.env.MELHOR_ENVIO_SANDBOX === "true"
+      ? "https://sandbox.melhorenvio.com.br/api/v2"
+      : "https://melhorenvio.com.br/api/v2";
+
+  const pkg = buildPackageDimensions(products);
+
   const cartPayload = {
-    service: order.shippingService ?? "1", // PAC como padrão
+    service: order.shippingService ?? "1",
     from: {
       name: "FEMMI Joias",
       email: process.env.CONTACT_EMAIL ?? "contato@femmijoias.com.br",
-      postal_code: STORE_ZIPCODE,
-      address: "Endereço do Ateliê FEMMI",
+      postal_code: getStoreZipcode(),
+      address: "Ateliê FEMMI Joias",
       number: "1",
-      city: "São Paulo",
-      state_abbr: "SP",
+      city: "Brasília",
+      state_abbr: "DF",
     },
     to: {
       name: buyerAddress.name,
@@ -152,26 +290,21 @@ export async function createShippingLabel(order: {
       city: buyerAddress.city,
       state_abbr: buyerAddress.state,
     },
-    package: {
-      height: Math.max(...products.map((p) => p.heightCm)),
-      width: Math.max(...products.map((p) => p.widthCm)),
-      length: Math.max(...products.map((p) => p.lengthCm)),
-      weight: products.reduce((sum, p) => sum + (p.weightGrams / 1000) * p.quantity, 0),
-    },
+    package: pkg,
     options: {
       insurance_value: order.totalAmount,
       receipt: false,
       own_hand: false,
-      tags: [{ tag: `FEMMI-${order.id}`, url: "" }],
     },
   };
 
-  const cartRes = await fetch(`${MELHOR_ENVIO_BASE_URL}/me/cart`, {
+  const cartRes = await fetch(`${baseUrl}/me/cart`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${MELHOR_ENVIO_TOKEN}`,
+      Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
       "User-Agent": APP_USER_AGENT,
+      Accept: "application/json",
     },
     body: JSON.stringify(cartPayload),
   });
@@ -182,43 +315,52 @@ export async function createShippingLabel(order: {
   }
 
   const cartData = await cartRes.json();
-  const shipmentId = cartData.id;
+  const orderIdME = cartData.id;
 
-  // 2. Comprar a etiqueta
-  const purchaseRes = await fetch(`${MELHOR_ENVIO_BASE_URL}/me/shipment/checkout`, {
+  const checkoutRes = await fetch(`${baseUrl}/me/shipment/checkout`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${MELHOR_ENVIO_TOKEN}`,
+      Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
       "User-Agent": APP_USER_AGENT,
+      Accept: "application/json",
     },
-    body: JSON.stringify({ orders: [shipmentId] }),
+    body: JSON.stringify({ orders: [orderIdME] }),
   });
 
-  if (!purchaseRes.ok) {
-    throw new Error("Melhor Envio: Erro ao comprar etiqueta.");
+  if (!checkoutRes.ok) {
+    const err = await checkoutRes.text();
+    throw new Error(`Melhor Envio: Erro no checkout da etiqueta — ${err}`);
   }
 
-  // 3. Gerar a etiqueta
-  const generateRes = await fetch(`${MELHOR_ENVIO_BASE_URL}/me/shipment/generate`, {
+  await fetch(`${baseUrl}/me/shipment/generate`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${MELHOR_ENVIO_TOKEN}`,
+      Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
       "User-Agent": APP_USER_AGENT,
+      Accept: "application/json",
     },
-    body: JSON.stringify({ orders: [shipmentId] }),
+    body: JSON.stringify({ orders: [orderIdME] }),
   });
 
-  if (!generateRes.ok) {
-    throw new Error("Melhor Envio: Erro ao gerar etiqueta.");
+  const trackingRes = await fetch(`${baseUrl}/me/shipment/tracking`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "User-Agent": APP_USER_AGENT,
+      Accept: "application/json",
+    },
+    body: JSON.stringify({ orders: [orderIdME] }),
+  });
+
+  let trackingCode = `ME-${orderIdME}`;
+  if (trackingRes.ok) {
+    const trackingData = await trackingRes.json();
+    trackingCode = trackingData?.[orderIdME]?.tracking ?? trackingCode;
   }
 
-  const generateData = await generateRes.json();
-  const shipmentInfo = generateData[shipmentId];
-
-  return {
-    trackingCode: shipmentInfo?.tracking ?? "",
-    labelUrl: shipmentInfo?.print ?? "",
-  };
+  const labelUrl = `${baseUrl.replace("/api/v2", "")}/imprimir/publico/${orderIdME}`;
+  return { trackingCode, labelUrl };
 }

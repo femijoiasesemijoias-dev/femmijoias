@@ -107,6 +107,7 @@ export default function CartDrawer({
         body: JSON.stringify({
           zipcode: cleanZip,
           amount: subtotal,
+          items: items.map((i) => ({ productId: i.id, quantity: i.quantity })),
         }),
       });
 
@@ -429,9 +430,23 @@ export default function CartDrawer({
                             onChange={() => setSelectedShipping(opt)}
                             className="accent-brand-gold"
                           />
-                          <span className="text-stone-800 dark:text-stone-200 font-medium">
-                            {opt.name}
-                          </span>
+                          <div className="min-w-0">
+                            <span className="text-stone-800 dark:text-stone-200 font-medium block truncate">
+                              {opt.name}
+                            </span>
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              {opt.providerLabel && (
+                                <span className="text-[9px] px-1.5 py-0.2 rounded bg-stone-200/80 dark:bg-stone-800 text-stone-600 dark:text-stone-300 font-semibold">
+                                  {opt.providerLabel}
+                                </span>
+                              )}
+                              {opt.isCheapest && (
+                                <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-bold">
+                                  Melhor Preço
+                                </span>
+                              )}
+                            </div>
+                          </div>
                         </div>
                         <div className="text-right">
                           <span className="font-bold text-stone-900 dark:text-white">
