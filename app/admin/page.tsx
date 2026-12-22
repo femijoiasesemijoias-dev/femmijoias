@@ -234,23 +234,98 @@ export default function AdminPage() {
     fetchSettings();
   }, []);
 
-  // Lida com arquivo de imagem selecionado localmente e converte para Base64
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>, slot: 1 | 2 | 3 | 4) => {
-    const file = e.target.files?.[0];
-    if (file) {
+  // Comprime imagem no navegador (máx 1400px, WebP/JPEG) para salvar rápido e nunca estourar limite de payload
+  const readAndCompressImage = (file: File): Promise<string> => {
+    return new Promise((resolve) => {
       const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64 = reader.result as string;
-        if (slot === 1) {
-          setImage1(base64);
-          setImage1Name(file.name);
-        }
-        if (slot === 2) setImage2(base64);
-        if (slot === 3) setImage3(base64);
-        if (slot === 4) setImage4(base64);
+      reader.onload = () => {
+        const rawDataUrl = reader.result as string;
+        const img = new window.Image();
+        img.onload = () => {
+          const MAX_DIM = 1400;
+          let { width, height } = img;
+          if (width > MAX_DIM || height > MAX_DIM) {
+            const ratio = Math.min(MAX_DIM / width, MAX_DIM / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            resolve(rawDataUrl);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL("image/webp", 0.84);
+          resolve(compressed.startsWith("data:image/webp") ? compressed : canvas.toDataURL("image/jpeg", 0.85));
+        };
+        img.onerror = () => resolve(rawDataUrl);
+        img.src = rawDataUrl;
       };
       reader.readAsDataURL(file);
+    });
+  };
+
+  // Distribui 1 ou várias fotos selecionadas de uma vez nos 4 slots
+  const handleMultiImageUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    startSlot?: 1 | 2 | 3 | 4
+  ) => {
+    const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith("image/"));
+    e.target.value = "";
+    if (files.length === 0) return;
+
+    const slots = [image1, image2, image3, image4];
+    const setters = [setImage1, setImage2, setImage3, setImage4];
+    const compressedList = await Promise.all(files.slice(0, 4).map(readAndCompressImage));
+
+    if (startSlot) {
+      // Começa no slot clicado e preenche os seguintes se o usuário escolheu várias fotos
+      compressedList.forEach((dataUrl, i) => {
+        const idx = startSlot - 1 + i;
+        if (idx < 4) {
+          setters[idx](dataUrl);
+          if (idx === 0) setImage1Name(files[i].name);
+        }
+      });
+      return;
     }
+
+    // Seleção em lote: preenche primeiro os slots vazios; se todos estiverem cheios, substitui a partir do Slot 1
+    const emptyIndexes = slots
+      .map((val, idx) => (!val ? idx : -1))
+      .filter((idx) => idx !== -1);
+    const targetIndexes = emptyIndexes.length > 0 ? emptyIndexes : [0, 1, 2, 3];
+
+    compressedList.forEach((dataUrl, i) => {
+      const slotIdx = targetIndexes[i];
+      if (slotIdx !== undefined && slotIdx < 4) {
+        setters[slotIdx](dataUrl);
+        if (slotIdx === 0) setImage1Name(files[i].name);
+      }
+    });
+  };
+
+  // Troca uma foto adicional (Slot 2, 3 ou 4) para ser a Capa Principal (Slot 1)
+  const promoteToCover = (slot: 2 | 3 | 4) => {
+    const prevCover = image1;
+    if (slot === 2 && image2) {
+      setImage1(image2);
+      setImage2(prevCover);
+    } else if (slot === 3 && image3) {
+      setImage1(image3);
+      setImage3(prevCover);
+    } else if (slot === 4 && image4) {
+      setImage1(image4);
+      setImage4(prevCover);
+    }
+  };
+
+  // Lida com arquivo de imagem selecionado localmente (suporta 1 ou várias fotos)
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>, slot: 1 | 2 | 3 | 4) => {
+    void handleMultiImageUpload(e, slot);
   };
 
   const handleBannerImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -929,9 +1004,22 @@ export default function AdminPage() {
                   <h3 className="font-serif text-base font-semibold text-stone-950 dark:text-white mb-2 flex items-center gap-2">
                     <Upload className="h-4 w-4 text-brand-gold" /> Fotos do Produto (Até 4 fotos)
                   </h3>
-                  <p className="text-[11px] text-stone-400 dark:text-stone-500 mb-6">
-                    A primeira imagem será a Capa Principal na vitrine. As demais serão exibidas no carrossel do Quick View.
+                  <p className="text-[11px] text-stone-400 dark:text-stone-500 mb-4">
+                    Selecione até 4 fotos de uma vez ou adicione individualmente. A Foto 1 será a Capa Principal na vitrine.
                   </p>
+
+                  {/* Botão Seleção Múltipla em Lote */}
+                  <label className="mb-5 flex items-center justify-center gap-2 w-full rounded-lg border-2 border-dashed border-brand-gold/50 bg-[#faf7f2] hover:bg-brand-gold/10 px-4 py-3 text-xs font-semibold text-stone-800 transition-colors cursor-pointer">
+                    <Upload className="h-4 w-4 text-brand-gold" />
+                    <span>Selecionar várias fotos de uma vez (até 4)</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={(e) => handleMultiImageUpload(e)}
+                      className="hidden"
+                    />
+                  </label>
 
                   <div className="space-y-6">
                     {/* Grid dos 4 Slots */}
@@ -951,7 +1039,7 @@ export default function AdminPage() {
                               <ImageIcon className="h-5 w-5 text-stone-400 mx-auto" />
                               <label className="text-[10px] font-bold text-stone-600 hover:text-brand-gold dark:text-stone-350 cursor-pointer block">
                                 Upload
-                                <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, 1)} className="hidden" />
+                                <input type="file" accept="image/*" multiple onChange={(e) => handleImageUpload(e, 1)} className="hidden" />
                               </label>
                             </div>
                           )}
@@ -962,7 +1050,10 @@ export default function AdminPage() {
                       <div className="space-y-1.5">
                         <label className="text-[10px] font-bold uppercase tracking-wider text-stone-500 flex justify-between items-center">
                           <span>Foto 2</span>
-                          {image2 && <button type="button" onClick={() => setImage2("")} className="text-red-500 text-[9px] lowercase hover:underline cursor-pointer">remover</button>}
+                          <span className="flex items-center gap-2">
+                            {image2 && <button type="button" onClick={() => promoteToCover(2)} className="text-brand-gold text-[9px] lowercase hover:underline cursor-pointer">capa</button>}
+                            {image2 && <button type="button" onClick={() => setImage2("")} className="text-red-500 text-[9px] lowercase hover:underline cursor-pointer">remover</button>}
+                          </span>
                         </label>
                         <div className="flex flex-col items-center justify-center border border-dashed border-stone-300 rounded-lg p-2 bg-stone-50/50 dark:border-stone-800 dark:bg-stone-950/20 text-center relative overflow-hidden aspect-square">
                           {image2 ? (
@@ -972,7 +1063,7 @@ export default function AdminPage() {
                               <Plus className="h-5 w-5 text-stone-400 mx-auto" />
                               <label className="text-[10px] font-bold text-stone-600 hover:text-brand-gold dark:text-stone-350 cursor-pointer block">
                                 Adicionar
-                                <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, 2)} className="hidden" />
+                                <input type="file" accept="image/*" multiple onChange={(e) => handleImageUpload(e, 2)} className="hidden" />
                               </label>
                             </div>
                           )}
@@ -983,7 +1074,10 @@ export default function AdminPage() {
                       <div className="space-y-1.5">
                         <label className="text-[10px] font-bold uppercase tracking-wider text-stone-500 flex justify-between items-center">
                           <span>Foto 3</span>
-                          {image3 && <button type="button" onClick={() => setImage3("")} className="text-red-500 text-[9px] lowercase hover:underline cursor-pointer">remover</button>}
+                          <span className="flex items-center gap-2">
+                            {image3 && <button type="button" onClick={() => promoteToCover(3)} className="text-brand-gold text-[9px] lowercase hover:underline cursor-pointer">capa</button>}
+                            {image3 && <button type="button" onClick={() => setImage3("")} className="text-red-500 text-[9px] lowercase hover:underline cursor-pointer">remover</button>}
+                          </span>
                         </label>
                         <div className="flex flex-col items-center justify-center border border-dashed border-stone-300 rounded-lg p-2 bg-stone-50/50 dark:border-stone-800 dark:bg-stone-950/20 text-center relative overflow-hidden aspect-square">
                           {image3 ? (
@@ -993,7 +1087,7 @@ export default function AdminPage() {
                               <Plus className="h-5 w-5 text-stone-400 mx-auto" />
                               <label className="text-[10px] font-bold text-stone-600 hover:text-brand-gold dark:text-stone-350 cursor-pointer block">
                                 Adicionar
-                                <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, 3)} className="hidden" />
+                                <input type="file" accept="image/*" multiple onChange={(e) => handleImageUpload(e, 3)} className="hidden" />
                               </label>
                             </div>
                           )}
@@ -1004,7 +1098,10 @@ export default function AdminPage() {
                       <div className="space-y-1.5">
                         <label className="text-[10px] font-bold uppercase tracking-wider text-stone-500 flex justify-between items-center">
                           <span>Foto 4</span>
-                          {image4 && <button type="button" onClick={() => setImage4("")} className="text-red-500 text-[9px] lowercase hover:underline cursor-pointer">remover</button>}
+                          <span className="flex items-center gap-2">
+                            {image4 && <button type="button" onClick={() => promoteToCover(4)} className="text-brand-gold text-[9px] lowercase hover:underline cursor-pointer">capa</button>}
+                            {image4 && <button type="button" onClick={() => setImage4("")} className="text-red-500 text-[9px] lowercase hover:underline cursor-pointer">remover</button>}
+                          </span>
                         </label>
                         <div className="flex flex-col items-center justify-center border border-dashed border-stone-300 rounded-lg p-2 bg-stone-50/50 dark:border-stone-800 dark:bg-stone-950/20 text-center relative overflow-hidden aspect-square">
                           {image4 ? (
@@ -1014,7 +1111,7 @@ export default function AdminPage() {
                               <Plus className="h-5 w-5 text-stone-400 mx-auto" />
                               <label className="text-[10px] font-bold text-stone-600 hover:text-brand-gold dark:text-stone-350 cursor-pointer block">
                                 Adicionar
-                                <input type="file" accept="image/*" onChange={(e) => handleImageUpload(e, 4)} className="hidden" />
+                                <input type="file" accept="image/*" multiple onChange={(e) => handleImageUpload(e, 4)} className="hidden" />
                               </label>
                             </div>
                           )}
