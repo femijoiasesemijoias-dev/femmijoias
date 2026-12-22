@@ -5,6 +5,7 @@ import Analytics from "@/components/Analytics";
 import ConciergeWidget from "@/components/ConciergeWidget";
 import WelcomeLeadModal from "@/components/WelcomeLeadModal";
 import Providers from "./providers";
+import prisma from "@/lib/prisma";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -16,11 +17,30 @@ const playfair = Playfair_Display({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "FEMMI | Semijoias Premium & Prata 925",
-  description:
-    "Brilhe com leveza e FEMMInilidade. Semijoias em banho de ouro 18k e ródio e joias em Prata 925. De Brasília para todo o Brasil com 5% OFF no PIX.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  let metaVerification = process.env.NEXT_PUBLIC_META_DOMAIN_VERIFICATION || "";
+  if (!metaVerification) {
+    try {
+      const setting = await prisma.siteSetting.findUnique({
+        where: { key: "meta_domain_verification" },
+      });
+      if (setting?.value) metaVerification = setting.value.trim();
+    } catch {}
+  }
+
+  return {
+    title: "FEMMI | Semijoias Premium & Prata 925",
+    description:
+      "Brilhe com leveza e FEMMInilidade. Semijoias em banho de ouro 18k e ródio e joias em Prata 925. De Brasília para todo o Brasil com 5% OFF no PIX.",
+    ...(metaVerification
+      ? {
+          other: {
+            "facebook-domain-verification": metaVerification,
+          },
+        }
+      : {}),
+  };
+}
 
 export default function RootLayout({
   children,

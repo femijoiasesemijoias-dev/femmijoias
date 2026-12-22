@@ -12,6 +12,9 @@ import {
   Globe,
   CreditCard,
   QrCode,
+  Link2,
+  Copy,
+  Check,
 } from "lucide-react";
 
 interface AnalyticsResponse {
@@ -59,6 +62,33 @@ export default function AdminAnalyticsTab() {
   const [chartMetric, setChartMetric] = useState<"views" | "revenue">("views");
   const [data, setData] = useState<AnalyticsResponse | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Gerador de Links UTM para Meta Ads / Google Ads / Influenciadoras
+  const [utmPath, setUtmPath] = useState("/instagram");
+  const [utmSource, setUtmSource] = useState("meta_ads");
+  const [utmCampaign, setUtmCampaign] = useState("remarketing_30d");
+  const [copiedUtm, setCopiedUtm] = useState(false);
+
+  const generatedUtmUrl = (() => {
+    const cleanPath = utmPath.startsWith("/") ? utmPath : `/${utmPath}`;
+    const cleanCampaign = utmCampaign
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, "_")
+      .replace(/[^a-z0-9_-]/g, "");
+    const params = new URLSearchParams();
+    if (utmSource) params.set("utm_source", utmSource);
+    if (cleanCampaign) params.set("utm_campaign", cleanCampaign);
+    return `https://www.femmijoias.com.br${cleanPath}?${params.toString()}`;
+  })();
+
+  const handleCopyUtm = async () => {
+    try {
+      await navigator.clipboard.writeText(generatedUtmUrl);
+      setCopiedUtm(true);
+      setTimeout(() => setCopiedUtm(false), 2000);
+    } catch {}
+  };
 
   const loadAnalytics = async (period: number) => {
     setLoading(true);
@@ -327,6 +357,87 @@ export default function AdminAnalyticsTab() {
               );
             })}
           </div>
+        </div>
+      </div>
+
+      {/* Gerador de Links UTM para Anúncios Pagos e Influenciadoras */}
+      <div className="rounded-xl border border-brand-gold/30 bg-white dark:bg-stone-900 p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <Link2 className="h-4 w-4 text-brand-gold" />
+          <div>
+            <h3 className="font-serif text-base font-semibold text-stone-950 dark:text-white">
+              Gerador de Links Rastreáveis (Meta Ads, Google Ads &amp; Influenciadoras)
+            </h3>
+            <p className="text-[11px] text-stone-500">
+              Use o link gerado abaixo nos seus anúncios pagos, Stories ou Bio para medir exatamente quantas vendas cada campanha gerou neste painel.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div>
+            <label className="block text-[11px] font-semibold text-stone-600 dark:text-stone-300 mb-1">
+              Página de Destino
+            </label>
+            <input
+              type="text"
+              value={utmPath}
+              onChange={(e) => setUtmPath(e.target.value)}
+              placeholder="/instagram ou /produto/ring-eden"
+              list="utm-paths"
+              className="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-3 py-2 text-xs dark:text-white"
+            />
+            <datalist id="utm-paths">
+              <option value="/instagram">Link da Bio (/instagram)</option>
+              <option value="/">Vitrine Principal (/)</option>
+              <option value="/produto/ring-eden">Produto específico (/produto/SKU)</option>
+            </datalist>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-stone-600 dark:text-stone-300 mb-1">
+              Canal (utm_source)
+            </label>
+            <select
+              value={utmSource}
+              onChange={(e) => setUtmSource(e.target.value)}
+              className="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-3 py-2 text-xs dark:text-white"
+            >
+              <option value="meta_ads">Meta Ads (Instagram / Facebook)</option>
+              <option value="google_ads">Google Ads / Shopping</option>
+              <option value="instagram_stories">Instagram Stories</option>
+              <option value="instagram_bio">Instagram Bio</option>
+              <option value="influenciadora">Influenciadora / Parceria</option>
+              <option value="whatsapp">WhatsApp VIP</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-stone-600 dark:text-stone-300 mb-1">
+              Nome da Campanha (utm_campaign)
+            </label>
+            <input
+              type="text"
+              value={utmCampaign}
+              onChange={(e) => setUtmCampaign(e.target.value)}
+              placeholder="Ex: remarketing_30d, reels_mix"
+              className="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-3 py-2 text-xs dark:text-white"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 rounded-lg bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 p-2.5">
+          <code className="flex-1 text-[11px] text-stone-700 dark:text-stone-300 break-all px-1">
+            {generatedUtmUrl}
+          </code>
+          <button
+            type="button"
+            onClick={handleCopyUtm}
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-md bg-stone-950 text-white dark:bg-brand-gold dark:text-stone-950 px-4 py-2 text-xs font-bold hover:bg-brand-gold hover:text-white transition-colors cursor-pointer"
+          >
+            {copiedUtm ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copiedUtm ? "Copiado!" : "Copiar Link"}
+          </button>
         </div>
       </div>
 

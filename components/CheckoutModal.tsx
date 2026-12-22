@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, CreditCard, QrCode, ClipboardCheck, ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
+import { trackEvent } from "@/analytics/pixel";
 
 interface CheckoutItem {
   id: string;
@@ -145,6 +146,14 @@ export default function CheckoutModal({
         } catch (webhookErr) {
           console.error("Erro ao simular webhook de pagamento:", webhookErr);
         }
+
+        trackEvent("Purchase", {
+          value: total,
+          currency: "BRL",
+          content_ids: items.map((i) => i.id),
+          content_type: "product",
+          num_items: totalUnits,
+        });
 
         setStep("success");
       }, 3000);

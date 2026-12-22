@@ -135,6 +135,7 @@ export default function AdminPage() {
   const [badge3Title, setBadge3Title] = useState("Embalagem Especial FEMMI");
   const [badge3Desc, setBadge3Desc] = useState("Suas peças enviadas em embalagem exclusiva pronta para presentear");
   const [footerCopyright, setFooterCopyright] = useState("© 2026 Femmijoias Premium. Todos os direitos reservados | femmijoias.com.br");
+  const [metaDomainVerification, setMetaDomainVerification] = useState("");
 
   const [isLoadingSettings, setIsLoadingSettings] = useState(false);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
@@ -206,6 +207,7 @@ export default function AdminPage() {
         setBadge3Title(data.badge3_title || "");
         setBadge3Desc(data.badge3_desc || "");
         setFooterCopyright(data.footer_copyright || "");
+        setMetaDomainVerification(data.meta_domain_verification || "");
       }
     } catch (err) {
       console.error("Erro ao carregar configurações:", err);
@@ -567,7 +569,8 @@ export default function AdminPage() {
       badge2_desc: badge2Desc,
       badge3_title: badge3Title,
       badge3_desc: badge3Desc,
-      footer_copyright: footerCopyright
+      footer_copyright: footerCopyright,
+      meta_domain_verification: metaDomainVerification.trim()
     };
 
     try {
@@ -1764,9 +1767,9 @@ export default function AdminPage() {
                     </div>
                   </div>
 
-                  {/* Seção 5: Rodapé */}
+                  {/* Seção 5: Rodapé & Verificação Meta Ads */}
                   <div className="space-y-4">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-brand-gold">5. Rodapé & Direitos Autorais</h4>
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-brand-gold">5. Rodapé &amp; Anúncios Pagos (Meta Ads)</h4>
                     <div className="space-y-1.5">
                       <label className="text-xs font-semibold text-stone-700 dark:text-stone-350">Texto de Copyright do Rodapé</label>
                       <input 
@@ -1776,6 +1779,21 @@ export default function AdminPage() {
                         onChange={(e) => setFooterCopyright(e.target.value)}
                         className="w-full bg-white border border-stone-300 px-3.5 py-2.5 rounded text-xs focus:outline-none focus:border-brand-gold dark:bg-stone-950/40 dark:border-stone-850 dark:text-white"
                       />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-stone-700 dark:text-stone-350">
+                        Verificação de Domínio Meta (<code className="text-[11px] font-mono">facebook-domain-verification</code>)
+                      </label>
+                      <input 
+                        type="text" 
+                        placeholder="Cole apenas o código da meta tag (ex: a1b2c3d4e5f6...)"
+                        value={metaDomainVerification}
+                        onChange={(e) => setMetaDomainVerification(e.target.value)}
+                        className="w-full bg-white border border-stone-300 px-3.5 py-2.5 rounded text-xs font-mono focus:outline-none focus:border-brand-gold dark:bg-stone-950/40 dark:border-stone-850 dark:text-white"
+                      />
+                      <span className="text-[10px] text-stone-400 block">
+                        No Meta Business Suite → Segurança da Marca → Domínios → Verificar via Meta Tag, copie apenas o valor de <code>content=&quot;...&quot;</code> e cole aqui.
+                      </span>
                     </div>
                   </div>
 

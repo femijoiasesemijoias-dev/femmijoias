@@ -16,7 +16,8 @@ const DEFAULT_SETTINGS: Record<string, string> = {
   badge2_desc: "1 ano de garantia com certificado de autenticidade",
   badge3_title: "Embalagem Especial FEMMI",
   badge3_desc: "Suas peças enviadas em embalagem exclusiva pronta para presentear",
-  footer_copyright: "© 2026 Femmijoias Premium. Todos os direitos reservados | femmijoias.com.br"
+  footer_copyright: "© 2026 Femmijoias Premium. Todos os direitos reservados | femmijoias.com.br",
+  meta_domain_verification: ""
 };
 
 export async function GET() {
