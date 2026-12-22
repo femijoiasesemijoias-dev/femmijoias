@@ -228,3 +228,19 @@ model ProductReview {
   isVerified Boolean  @default(false)
   createdAt  DateTime @default(now())
 }
+
+model AnalyticsEvent {
+  id          String   @id @default(uuid())
+  eventType   String   // PAGE_VIEW | PRODUCT_VIEW | ADD_TO_CART | CHECKOUT_START | PURCHASE
+  path        String?
+  productId   String?
+  productName String?
+  value       Float?
+  utmSource   String?
+  utmCampaign String?
+  sessionId   String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([eventType, createdAt])
+}

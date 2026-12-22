@@ -1,0 +1,445 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import {
+  BarChart3,
+  TrendingUp,
+  Users,
+  ShoppingBag,
+  DollarSign,
+  RefreshCw,
+  Tag,
+  Globe,
+  CreditCard,
+  QrCode,
+} from "lucide-react";
+
+interface AnalyticsResponse {
+  days: number;
+  summary: {
+    totalPageViews: number;
+    uniqueVisitors: number;
+    totalOrders: number;
+    paidOrdersCount: number;
+    totalRevenue: number;
+    avgTicket: number;
+    conversionRate: number;
+  };
+  funnel: { label: string; count: number }[];
+  dailySeries: {
+    date: string;
+    label: string;
+    views: number;
+    orders: number;
+    revenue: number;
+  }[];
+  trafficSources: {
+    source: string;
+    views: number;
+    orders: number;
+    revenue: number;
+  }[];
+  topProducts: {
+    id: string;
+    name: string;
+    views: number;
+    addToCarts: number;
+    sold: number;
+    revenue: number;
+  }[];
+  topCoupons: { code: string; uses: number; revenue: number }[];
+  paymentMethods: {
+    pix: { count: number; revenue: number };
+    card: { count: number; revenue: number };
+  };
+}
+
+export default function AdminAnalyticsTab() {
+  const [days, setDays] = useState<7 | 30 | 90>(30);
+  const [chartMetric, setChartMetric] = useState<"views" | "revenue">("views");
+  const [data, setData] = useState<AnalyticsResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadAnalytics = async (period: number) => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/admin/analytics?days=${period}`);
+      if (res.ok) {
+        setData(await res.json());
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAnalytics(days);
+  }, [days]);
+
+  if (loading || !data) {
+    return (
+      <div className="py-16 text-center text-xs text-stone-400">
+        Calculando métricas e funil de conversão...
+      </div>
+    );
+  }
+
+  const {
+    summary,
+    funnel,
+    dailySeries,
+    trafficSources,
+    topProducts,
+    topCoupons,
+    paymentMethods,
+  } = data;
+
+  const maxChartVal = Math.max(
+    1,
+    ...dailySeries.map((d) => (chartMetric === "views" ? d.views : d.revenue))
+  );
+  const maxFunnel = Math.max(1, funnel[0]?.count || 1);
+  const totalPmCount = paymentMethods.pix.count + paymentMethods.card.count;
+  const pixShare =
+    totalPmCount > 0 ? Math.round((paymentMethods.pix.count / totalPmCount) * 100) : 0;
+
+  return (
+    <div className="space-y-6">
+      {/* Header + Seletor de Período */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <BarChart3 className="h-5 w-5 text-brand-gold" />
+          <div>
+            <h2 className="font-serif text-lg font-semibold text-stone-950 dark:text-white">
+              Analytics &amp; Funil de Conversão
+            </h2>
+            <p className="text-[11px] text-stone-500">
+              Telemetria nativa first-party (sem bloqueio por AdBlock) + dados reais do Supabase.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="flex rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-0.5">
+            {([7, 30, 90] as const).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setDays(p)}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                  days === p
+                    ? "bg-stone-950 text-white dark:bg-brand-gold dark:text-stone-950"
+                    : "text-stone-500 hover:text-stone-900 dark:text-stone-400"
+                }`}
+              >
+                {p} dias
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => loadAnalytics(days)}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:border-brand-gold cursor-pointer"
+            title="Atualizar analytics"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* KPIs do Período */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5">
+          <div className="flex items-center justify-between text-xs text-stone-500">
+            <span>Visitantes Únicos</span>
+            <Users className="h-4 w-4 text-brand-gold" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-stone-950 dark:text-white">
+            {summary.uniqueVisitors}
+          </p>
+          <span className="text-[11px] text-stone-400">
+            {summary.totalPageViews} visualizações de página
+          </span>
+        </div>
+
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5">
+          <div className="flex items-center justify-between text-xs text-stone-500">
+            <span>Taxa de Conversão</span>
+            <TrendingUp className="h-4 w-4 text-emerald-500" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+            {summary.conversionRate}%
+          </p>
+          <span className="text-[11px] text-stone-400">
+            {summary.totalOrders} pedidos ({summary.paidOrdersCount} pagos)
+          </span>
+        </div>
+
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5">
+          <div className="flex items-center justify-between text-xs text-stone-500">
+            <span>Faturamento ({days}d)</span>
+            <DollarSign className="h-4 w-4 text-brand-gold" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-stone-950 dark:text-white">
+            R$ {summary.totalRevenue.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+          </p>
+          <span className="text-[11px] text-stone-400">
+            Ticket médio: R$ {summary.avgTicket.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+          </span>
+        </div>
+
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5">
+          <div className="flex items-center justify-between text-xs text-stone-500">
+            <span>Mix de Pagamento</span>
+            <ShoppingBag className="h-4 w-4 text-brand-gold" />
+          </div>
+          <div className="mt-2 flex items-center gap-3 text-xs font-bold">
+            <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+              <QrCode className="h-3.5 w-3.5" /> PIX {pixShare}%
+            </span>
+            <span className="inline-flex items-center gap-1 text-stone-600 dark:text-stone-300">
+              <CreditCard className="h-3.5 w-3.5" /> Cartão {100 - pixShare}%
+            </span>
+          </div>
+          <span className="mt-1 block text-[11px] text-stone-400">
+            {paymentMethods.pix.count} PIX • {paymentMethods.card.count} Cartão
+          </span>
+        </div>
+      </div>
+
+      {/* Gráfico Diário + Funil de Conversão */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Gráfico de Barras Diário */}
+        <div className="lg:col-span-7 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h3 className="font-serif text-base font-semibold text-stone-950 dark:text-white">
+                Evolução Diária (últimos {dailySeries.length} dias)
+              </h3>
+              <p className="text-[11px] text-stone-400">
+                Acompanhe o impacto dos seus Reels e Stories dia a dia
+              </p>
+            </div>
+            <div className="flex rounded-lg bg-stone-100 dark:bg-stone-950 p-0.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setChartMetric("views")}
+                className={`px-2.5 py-1 rounded font-semibold cursor-pointer ${
+                  chartMetric === "views"
+                    ? "bg-white dark:bg-stone-800 text-stone-950 dark:text-white shadow-2xs"
+                    : "text-stone-500"
+                }`}
+              >
+                Visitas
+              </button>
+              <button
+                type="button"
+                onClick={() => setChartMetric("revenue")}
+                className={`px-2.5 py-1 rounded font-semibold cursor-pointer ${
+                  chartMetric === "revenue"
+                    ? "bg-white dark:bg-stone-800 text-stone-950 dark:text-white shadow-2xs"
+                    : "text-stone-500"
+                }`}
+              >
+                Receita (R$)
+              </button>
+            </div>
+          </div>
+
+          <div className="h-48 flex items-end gap-1.5 sm:gap-2 pt-4">
+            {dailySeries.map((day) => {
+              const val = chartMetric === "views" ? day.views : day.revenue;
+              const pct = Math.max(4, Math.round((val / maxChartVal) * 100));
+              return (
+                <div
+                  key={day.date}
+                  className="flex-1 flex flex-col items-center justify-end h-full group relative"
+                >
+                  <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-7 bg-stone-950 text-white text-[10px] px-2 py-0.5 rounded whitespace-nowrap pointer-events-none z-10">
+                    {chartMetric === "views"
+                      ? `${day.views} visitas`
+                      : `R$ ${day.revenue.toFixed(0)}`}
+                  </div>
+                  <div
+                    className={`w-full rounded-t transition-all duration-300 ${
+                      chartMetric === "views"
+                        ? "bg-brand-gold/80 group-hover:bg-brand-gold"
+                        : "bg-emerald-500/80 group-hover:bg-emerald-500"
+                    }`}
+                    style={{ height: `${val === 0 ? 3 : pct}%` }}
+                  />
+                  <span className="mt-2 text-[9px] text-stone-400 truncate max-w-full">
+                    {day.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Funil de Conversão */}
+        <div className="lg:col-span-5 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-6">
+          <h3 className="font-serif text-base font-semibold text-stone-950 dark:text-white mb-1">
+            Funil de Conversão
+          </h3>
+          <p className="text-[11px] text-stone-400 mb-5">
+            Onde suas visitantes do Instagram estão avançando ou parando
+          </p>
+
+          <div className="space-y-3.5">
+            {funnel.map((step, idx) => {
+              const widthPct = Math.max(
+                step.count > 0 ? 8 : 2,
+                Math.round((step.count / maxFunnel) * 100)
+              );
+              const prevCount = idx > 0 ? funnel[idx - 1].count : step.count;
+              const stepRate =
+                idx > 0 && prevCount > 0
+                  ? `${Math.round((step.count / prevCount) * 100)}%`
+                  : idx === 0
+                  ? "100%"
+                  : "0%";
+
+              return (
+                <div key={step.label} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-stone-700 dark:text-stone-300">
+                      {step.label}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-stone-950 dark:text-white">
+                        {step.count}
+                      </span>
+                      <span className="text-[10px] text-stone-400 w-9 text-right">
+                        {stepRate}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="h-2.5 w-full rounded-full bg-stone-100 dark:bg-stone-800 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        idx === funnel.length - 1 ? "bg-emerald-500" : "bg-brand-gold"
+                      }`}
+                      style={{ width: `${widthPct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Tabelas: Origem de Tráfego (UTM) + Ranking de Peças + Cupons */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Origens / UTMs */}
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <Globe className="h-4 w-4 text-brand-gold" />
+            <h3 className="font-serif text-sm font-semibold text-stone-950 dark:text-white">
+              Origens &amp; Campanhas (UTM)
+            </h3>
+          </div>
+          {trafficSources.length === 0 ? (
+            <p className="text-xs text-stone-400 py-6 text-center">
+              Aguardando primeiras visitas rastreadas.
+            </p>
+          ) : (
+            <div className="space-y-2.5 text-xs">
+              {trafficSources.map((s) => (
+                <div
+                  key={s.source}
+                  className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-2"
+                >
+                  <div>
+                    <strong className="text-stone-900 dark:text-white block">
+                      {s.source}
+                    </strong>
+                    <span className="text-[10px] text-stone-400">
+                      {s.views} visitas • {s.orders} pedidos
+                    </span>
+                  </div>
+                  <span className="font-bold text-brand-gold">
+                    R$ {s.revenue.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Ranking Mais Vistas vs Mais Vendidas */}
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <TrendingUp className="h-4 w-4 text-brand-gold" />
+            <h3 className="font-serif text-sm font-semibold text-stone-950 dark:text-white">
+              Peças: Vistas vs. Vendidas
+            </h3>
+          </div>
+          {topProducts.length === 0 ? (
+            <p className="text-xs text-stone-400 py-6 text-center">
+              Nenhuma peça visualizada ou vendida no período.
+            </p>
+          ) : (
+            <div className="space-y-2.5 text-xs">
+              {topProducts.map((p) => (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-2 gap-2"
+                >
+                  <div className="min-w-0">
+                    <strong className="text-stone-900 dark:text-white block truncate">
+                      {p.name}
+                    </strong>
+                    <span className="text-[10px] text-stone-400">
+                      {p.views} vistas • {p.addToCarts} na sacola
+                    </span>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                    {p.sold} vend.
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Performance de Cupons */}
+        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <Tag className="h-4 w-4 text-brand-gold" />
+            <h3 className="font-serif text-sm font-semibold text-stone-950 dark:text-white">
+              Desempenho de Cupons
+            </h3>
+          </div>
+          {topCoupons.length === 0 ? (
+            <p className="text-xs text-stone-400 py-6 text-center">
+              Nenhum cupom utilizado em pedidos no período.
+            </p>
+          ) : (
+            <div className="space-y-2.5 text-xs">
+              {topCoupons.map((c) => (
+                <div
+                  key={c.code}
+                  className="flex items-center justify-between border-b border-stone-100 dark:border-stone-800 pb-2"
+                >
+                  <div>
+                    <strong className="font-mono text-stone-900 dark:text-white block">
+                      {c.code}
+                    </strong>
+                    <span className="text-[10px] text-stone-400">
+                      {c.uses} {c.uses === 1 ? "pedido" : "pedidos"}
+                    </span>
+                  </div>
+                  <span className="font-bold text-brand-gold">
+                    R$ {c.revenue.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

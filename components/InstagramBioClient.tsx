@@ -19,6 +19,7 @@ import {
 import CartDrawer from "@/components/CartDrawer";
 import CheckoutModal from "@/components/CheckoutModal";
 import { trackEvent } from "@/analytics/pixel";
+import { trackStoreEvent } from "@/lib/analytics";
 import {
   ProductDetailData,
   PIX_DISCOUNT_PERCENT,
@@ -138,6 +139,12 @@ export default function InstagramBioClient({
       value: product.price,
       currency: "BRL",
     });
+    trackStoreEvent({
+      eventType: "ADD_TO_CART",
+      productId: product.id,
+      productName: product.name,
+      value: product.price,
+    });
   };
 
   const handleCopyCoupon = async () => {
@@ -162,6 +169,10 @@ export default function InstagramBioClient({
     setCheckoutDiscountAmount(discountAmount);
     setIsCartOpen(false);
     setIsCheckoutOpen(true);
+    trackStoreEvent({
+      eventType: "CHECKOUT_START",
+      value: cartItems.reduce((sum, i) => sum + i.price * i.quantity, 0) - discountAmount,
+    });
   };
 
   const cartCount = cartItems.reduce((sum, i) => sum + i.quantity, 0);

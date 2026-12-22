@@ -186,6 +186,19 @@ export async function POST(req: Request) {
       },
     });
 
+    // Registra conversão PURCHASE no Analytics First-Party (server-side)
+    try {
+      await prisma.analyticsEvent.create({
+        data: {
+          eventType: "PURCHASE",
+          path: "/checkout",
+          value: totalAmount,
+          utmSource: utmSource || null,
+          utmCampaign: utmCampaign || null,
+        },
+      });
+    } catch {}
+
     // Se ASAAS_API_KEY estiver configurada e pagamento for PIX, gera cobrança real
     let pixCopyPaste: string | undefined;
     let pixQrCode: string | undefined;

@@ -4,6 +4,7 @@ import { useEffect, Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { initPixel, pageview as fbPageView } from "@/analytics/pixel";
 import { initGTM, sendGTMEvent } from "@/analytics/gtm";
+import { trackStoreEvent } from "@/lib/analytics";
 
 function AnalyticsTracker() {
   const pathname = usePathname();
@@ -16,11 +17,15 @@ function AnalyticsTracker() {
   }, []);
 
   useEffect(() => {
-    // Rastreia a navegação de páginas virtuais
+    // Rastreia a navegação de páginas virtuais (Meta Pixel, GTM e Analytics First-Party)
     fbPageView();
     sendGTMEvent("pageview", {
       path: pathname,
       search: searchParams?.toString() || "",
+    });
+    trackStoreEvent({
+      eventType: "PAGE_VIEW",
+      path: pathname || "/",
     });
   }, [pathname, searchParams]);
 

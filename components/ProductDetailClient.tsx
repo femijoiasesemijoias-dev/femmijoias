@@ -24,6 +24,7 @@ import CartDrawer from "@/components/CartDrawer";
 import CheckoutModal from "@/components/CheckoutModal";
 import ProductReviews from "@/components/ProductReviews";
 import { trackEvent } from "@/analytics/pixel";
+import { trackStoreEvent } from "@/lib/analytics";
 import {
   ProductDetailData,
   PIX_DISCOUNT_PERCENT,
@@ -140,6 +141,12 @@ export default function ProductDetailClient({
       value: product.price,
       currency: "BRL",
     });
+    trackStoreEvent({
+      eventType: "PRODUCT_VIEW",
+      productId: product.id,
+      productName: product.name,
+      value: product.price,
+    });
   }, [product]);
 
   const saveCart = (items: CartItem[]) => {
@@ -181,6 +188,12 @@ export default function ProductDetailClient({
       value: itemPrice * qty,
       currency: "BRL",
     });
+    trackStoreEvent({
+      eventType: "ADD_TO_CART",
+      productId: target.id,
+      productName: target.name,
+      value: itemPrice * qty,
+    });
   };
 
   const handleAddMainProduct = () => {
@@ -220,6 +233,10 @@ export default function ProductDetailClient({
       num_items: cartItems.reduce((sum, i) => sum + i.quantity, 0),
       value: cartItems.reduce((sum, i) => sum + i.price * i.quantity, 0) - discountAmount,
       currency: "BRL",
+    });
+    trackStoreEvent({
+      eventType: "CHECKOUT_START",
+      value: cartItems.reduce((sum, i) => sum + i.price * i.quantity, 0) - discountAmount,
     });
   };
 

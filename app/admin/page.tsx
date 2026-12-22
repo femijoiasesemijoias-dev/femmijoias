@@ -6,6 +6,7 @@ import Image from "next/image";
 import { signOut } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import AdminDashboardTab from "@/components/AdminDashboardTab";
+import AdminAnalyticsTab from "@/components/AdminAnalyticsTab";
 import AdminCouponsTab from "@/components/AdminCouponsTab";
 import AdminOrdersTab from "@/components/AdminOrdersTab";
 import AdminCustomersTab from "@/components/AdminCustomersTab";
@@ -34,7 +35,8 @@ import {
   Settings,
   ExternalLink,
   LogOut,
-  Power
+  Power,
+  BarChart3
 } from "lucide-react";
 
 interface ProductImage {
@@ -78,6 +80,7 @@ interface Banner {
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<
     | "dashboard"
+    | "analytics"
     | "orders"
     | "products"
     | "banners"
@@ -641,6 +644,7 @@ export default function AdminPage() {
   const NAV_ITEMS: {
     id:
       | "dashboard"
+      | "analytics"
       | "orders"
       | "products"
       | "banners"
@@ -652,6 +656,7 @@ export default function AdminPage() {
     icon: React.ReactNode;
   }[] = [
     { id: "dashboard", label: "Visão Geral", icon: <LayoutDashboard className="h-4 w-4" /> },
+    { id: "analytics", label: "Analytics", icon: <BarChart3 className="h-4 w-4" /> },
     { id: "orders", label: "Pedidos & Envios", icon: <ShoppingBag className="h-4 w-4" /> },
     { id: "products", label: "Produtos", icon: <Package className="h-4 w-4" /> },
     { id: "banners", label: "Banners", icon: <ImageIcon className="h-4 w-4" /> },
@@ -1803,6 +1808,7 @@ export default function AdminPage() {
         {activeTab === "dashboard" && (
           <AdminDashboardTab onNavigateTab={(tab) => setActiveTab(tab)} />
         )}
+        {activeTab === "analytics" && <AdminAnalyticsTab />}
         {activeTab === "coupons" && <AdminCouponsTab />}
         {activeTab === "orders" && <AdminOrdersTab />}
         {activeTab === "customers" && <AdminCustomersTab />}
