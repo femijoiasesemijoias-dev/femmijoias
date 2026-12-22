@@ -36,6 +36,7 @@ import InfoModals from "@/components/InfoModals";
 import ContactModal from "@/components/ContactModal";
 import QuickViewModal from "@/components/QuickViewModal";
 import InstagramFeed from "@/components/InstagramFeed";
+import FooterTrustBar from "@/components/FooterTrustBar";
 
 interface ProductImage {
   id: string;
@@ -1193,6 +1194,13 @@ export default function Home() {
               </form>
             </div>
           </div>
+
+          {/* Selos de Pagamento, Segurança Verificada e Canais Oficiais */}
+          <FooterTrustBar
+            instagramHandle={siteSettings.instagram}
+            contactPhone={siteSettings.contact_phone}
+            domain={siteSettings.domain}
+          />
 
           <div className="border-t border-stone-200/50 dark:border-stone-800/50 pt-8 flex flex-col sm:flex-row justify-between items-center text-[10px] text-stone-500">
             <span>{siteSettings.footer_copyright} | <a href={`https://${siteSettings.domain}`} target="_blank" rel="noopener noreferrer" className="hover:text-brand-gold">{siteSettings.domain}</a></span>
