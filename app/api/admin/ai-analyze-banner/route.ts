@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ChatOpenAI } from "@langchain/openai";
 import { HumanMessage } from "@langchain/core/messages";
+import { callGeminiJson, hasGeminiKey, parseDataUrlToInlineData } from "@/lib/gemini";
 
 const apiKey = process.env.OPENAI_API_KEY;
 const hasApiKey = apiKey && apiKey !== "mock" && apiKey.trim() !== "";
@@ -64,23 +65,40 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "A imagem do banner é necessária para análise." }, { status: 400 });
     }
 
+    const fileContext = imageName ? `Nota: O nome do arquivo original da imagem do banner é "${imageName}". Use essa informação para orientar o contexto da copy.` : "";
+
+    const prompt = `Analise a foto deste banner da FEMMI Joias (Semijoias em banho Ouro 18k/Ródio e Prata 925) e sugira slogans de marketing luxuosos em português do Brasil.
+${fileContext}
+NUNCA mencione Moissanite nem estojo de veludo.
+Retorne APENAS um objeto JSON válido contendo exatamente estes campos:
+{
+  "title": "Título principal curto e marcante (ex: A essência do brilho eterno)",
+  "subtitle": "Subtítulo persuasivo de 1 a 2 linhas destacando sofisticação, banho 18k/Prata 925 e 5% OFF no PIX",
+  "linkUrl": "#destaques"
+}`;
+
+    // ── MOTOR 1 (PRINCIPAL): Google Gemini 2.5 Flash Vision ──
+    if (hasGeminiKey()) {
+      try {
+        const inlineData = parseDataUrlToInlineData(image);
+        const parts: any[] = [{ text: prompt }];
+        if (inlineData) parts.push({ inlineData });
+
+        const geminiResult = await callGeminiJson({
+          contents: [{ role: "user", parts }],
+          temperature: 0.7,
+          maxOutputTokens: 400,
+        });
+        return NextResponse.json(geminiResult);
+      } catch (gemErr) {
+        console.warn("[ai-analyze-banner] Falha no Gemini Vision, usando fallback:", gemErr);
+      }
+    }
+
     if (!model) {
       const mockResult = getMockBannerResult(image, imageName || "");
       return NextResponse.json(mockResult);
     }
-
-    const fileContext = imageName ? `Nota: O nome do arquivo original da imagem do banner é "${imageName}". Use essa informação para orientar o contexto da copy.` : "";
-
-    const prompt = `Analise a foto deste banner de e-commerce de semijoias finas e sugira slogans de marketing luxuosos em português do Brasil.
-${fileContext}
-Você deve retornar APENAS um objeto JSON válido contendo exatamente estes campos:
-{
-  "title": "Um título principal curto, imponente e muito marcante (Slogan de alta costura, ex: A essência do luxo eterno)",
-  "subtitle": "Um subtítulo persuasivo de 1 a 2 linhas que apoie o título principal, destacando a sofisticação da peça, o brilho ou o banho de ouro/ródio",
-  "linkUrl": "A âncora/link sugerido (escolha obrigatoriamente um destes: '#destaques' ou '#curadoria')"
-}
-
-Responda apenas com o JSON bruto, sem tags markdown ou comentários.`;
 
     const message = new HumanMessage({
       content: [

@@ -7,6 +7,7 @@ import { signOut } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import AdminDashboardTab from "@/components/AdminDashboardTab";
 import AdminAnalyticsTab from "@/components/AdminAnalyticsTab";
+import AdminAiStudioTab from "@/components/AdminAiStudioTab";
 import AdminCouponsTab from "@/components/AdminCouponsTab";
 import AdminOrdersTab from "@/components/AdminOrdersTab";
 import AdminCustomersTab from "@/components/AdminCustomersTab";
@@ -81,6 +82,7 @@ export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<
     | "dashboard"
     | "analytics"
+    | "ai_studio"
     | "orders"
     | "products"
     | "banners"
@@ -648,6 +650,7 @@ export default function AdminPage() {
     id:
       | "dashboard"
       | "analytics"
+      | "ai_studio"
       | "orders"
       | "products"
       | "banners"
@@ -660,6 +663,7 @@ export default function AdminPage() {
   }[] = [
     { id: "dashboard", label: "Visão Geral", icon: <LayoutDashboard className="h-4 w-4" /> },
     { id: "analytics", label: "Analytics", icon: <BarChart3 className="h-4 w-4" /> },
+    { id: "ai_studio", label: "IA de Vendas", icon: <Sparkles className="h-4 w-4" /> },
     { id: "orders", label: "Pedidos & Envios", icon: <ShoppingBag className="h-4 w-4" /> },
     { id: "products", label: "Produtos", icon: <Package className="h-4 w-4" /> },
     { id: "banners", label: "Banners", icon: <ImageIcon className="h-4 w-4" /> },
@@ -1827,6 +1831,7 @@ export default function AdminPage() {
           <AdminDashboardTab onNavigateTab={(tab) => setActiveTab(tab)} />
         )}
         {activeTab === "analytics" && <AdminAnalyticsTab />}
+        {activeTab === "ai_studio" && <AdminAiStudioTab />}
         {activeTab === "coupons" && <AdminCouponsTab />}
         {activeTab === "orders" && <AdminOrdersTab />}
         {activeTab === "customers" && <AdminCustomersTab />}

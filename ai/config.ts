@@ -1,10 +1,13 @@
 import { askSpecializedAgents, ChatHistoryItem } from "./agents";
 
 /**
- * Função de interface principal para o Chatbot (FEMMI / Aurea).
- * Encaminha as mensagens para os agentes especializados de Vendas e Atendimento
- * sob a orquestração do Router Agent.
+ * Função de interface principal para a Consultora Virtual FEMMI.
+ * Usa Google Gemini 2.5 Flash como motor principal (com fallback OpenAI e contingência).
  */
-export async function askAurea(userInput: string, history: ChatHistoryItem[]) {
-  return askSpecializedAgents(userInput, history);
+export async function askAurea(
+  userInput: string,
+  history: ChatHistoryItem[],
+  currentPath?: string
+) {
+  return askSpecializedAgents(userInput, history, currentPath);
 }

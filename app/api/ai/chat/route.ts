@@ -4,7 +4,7 @@ import prisma from "@/lib/prisma";
 
 export async function POST(req: Request) {
   try {
-    const { message, history: clientHistory, sessionId } = await req.json();
+    const { message, history: clientHistory, sessionId, currentPath } = await req.json();
 
     if (!message) {
       return NextResponse.json({ error: "Mensagem vazia." }, { status: 400 });
@@ -35,8 +35,8 @@ export async function POST(req: Request) {
       }
     }
 
-    // Chama a consultora Aurea (IA com roteamento de agentes)
-    const reply = await askAurea(message, history);
+    // Chama a consultora FEMMI (Gemini 2.5 Flash com contexto da página)
+    const reply = await askAurea(message, history, currentPath);
     console.log(`[Chat API] Mensagem processada pelo agente: ${reply.agent}`);
 
     // ── Persistência no banco ──────────────────────────────────────────────
@@ -69,7 +69,9 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       text: reply.text,
+      reply: reply.text,
       product: reply.product,
+      products: reply.products || (reply.product ? [reply.product] : []),
       sessionId: activeSessionId,
       agent: reply.agent,
     });

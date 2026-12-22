@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ChatOpenAI } from "@langchain/openai";
 import { HumanMessage } from "@langchain/core/messages";
+import { callGeminiJson, hasGeminiKey, parseDataUrlToInlineData } from "@/lib/gemini";
 
 const apiKey = process.env.OPENAI_API_KEY;
 const hasApiKey = apiKey && apiKey !== "mock" && apiKey.trim() !== "";
@@ -128,36 +129,46 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "A imagem do produto é necessária para análise." }, { status: 400 });
     }
 
+    const categoryContext = category ? `Nota: A categoria pré-selecionada da semijoia é "${category}". Foque as descrições e o nome nesse tipo de peça.` : "";
+    const fileContext = imageName ? `Nota: O nome do arquivo original da imagem é "${imageName}". Use essa informação para deduzir as características físicas reais do produto na foto.` : "";
+
+    const prompt = `Analise a foto desta semijoia/joia da FEMMI Joias e sugira detalhes de cadastro para e-commerce focados em alta conversão de vendas.
+${categoryContext}
+${fileContext}
+Regras: Trabalhamos com Semijoias em banho de Ouro 18k/Ródio hipoalergênicas e Prata 925. NUNCA mencione Moissanite nem estojo de veludo.
+Gere uma descrição persuasiva, rica, elegante e única (3 a 4 linhas) baseada nas características físicas reais mostradas na foto.
+Retorne APENAS um objeto JSON válido com exatamente estes campos:
+{
+  "name": "Nome curto, realista e sofisticado do produto em português",
+  "description": "Descrição rica e realista focada na joia da foto (3 a 4 linhas)",
+  "price": 299.00,
+  "category": "Anéis | Colares | Brincos | Pulseiras | Prata 925",
+  "sku": "Código SKU único (ex: COL-AU-01)"
+}`;
+
+    // ── MOTOR 1 (PRINCIPAL): Google Gemini 2.5 Flash Vision ──
+    if (hasGeminiKey()) {
+      try {
+        const inlineData = parseDataUrlToInlineData(image);
+        const parts: any[] = [{ text: prompt }];
+        if (inlineData) parts.push({ inlineData });
+
+        const geminiResult = await callGeminiJson({
+          contents: [{ role: "user", parts }],
+          temperature: 0.6,
+          maxOutputTokens: 600,
+        });
+        return NextResponse.json(geminiResult);
+      } catch (gemErr) {
+        console.warn("[ai-analyze-product] Falha no Gemini Vision, usando fallback:", gemErr);
+      }
+    }
+
     if (!model) {
       // Passa a categoria informada pelo usuário e o nome da imagem original para o mock acertar o tipo de joia
       const mockResult = getMockVisionResult(image, imageName || "", category || "");
       return NextResponse.json(mockResult);
     }
-
-    const categoryContext = category ? `Nota: A categoria pré-selecionada da semijoia é "${category}". Foque as descrições e o nome nesse tipo de peça.` : "";
-    const fileContext = imageName ? `Nota: O nome do arquivo original da imagem é "${imageName}". Use essa informação para deduzir as características físicas reais do produto na foto.` : "";
-
-    const prompt = `Analise a foto desta semijoia e sugira detalhes de cadastro para e-commerce focados em alta conversão de vendas.
-${categoryContext}
-${fileContext}
-Atenção: A sua descrição deve ser baseada estritamente nas características físicas reais mostradas na foto. 
-Identifique e descreva com precisão:
-1. O tipo de peça (deve corresponder à categoria se fornecida).
-2. O banho e cor do metal (ouro dourado, ródio prateado ou ródio negro escuro).
-3. Detalhes de cravação ou pedrarias visíveis (pérolas, cristais, gemas esmeralda verdes, rubi, etc.).
-4. O estilo físico e lapidação.
-
-Gere uma descrição persuasiva, rica, elegante, e única (cerca de 3 a 4 linhas) focada no luxo, brilho e valor estético. Evite frases prontas genéricas repetitivas.
-Você deve retornar APENAS um objeto JSON válido contendo exatamente estes campos:
-{
-  "name": "Nome curto, realista e sofisticado do produto em português (ex: Colar Riviera Esmeralda)",
-  "description": "A descrição rica e realista focada na joia da foto (3 a 4 linhas)",
-  "price": um número sugerido baseado no requinte da peça (ex: 299.00),
-  "category": "A categoria correspondente (escolha APENAS uma destas: Anéis, Colares, Brincos, Pulseiras)",
-  "sku": "Um código de SKU único gerado para controle interno (ex: COL-ES-01)"
-}
-
-Responda apenas com o JSON bruto, sem tags markdown ou comentários.`;
 
     const message = new HumanMessage({
       content: [

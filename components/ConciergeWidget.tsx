@@ -12,10 +12,14 @@ import {
   MessageCircle,
   Loader2,
   ExternalLink,
+  ShoppingBag,
+  Check,
 } from "lucide-react";
+import { trackStoreEvent } from "@/lib/analytics";
 
 interface RecommendedProduct {
   id: string;
+  sku?: string;
   name: string;
   price: number;
   image?: string;
@@ -25,14 +29,14 @@ interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
-  recommendation?: RecommendedProduct;
+  recommendations?: RecommendedProduct[];
 }
 
 const QUICK_PROMPTS = [
-  "Quero ajuda para montar um mix de colares",
-  "Quero sugestões de presente em Ouro 18k",
+  "Monte um mix de 2 ou 3 peças para presente",
+  "Sugestões em Ouro 18k até R$ 500",
   "Vocês têm Prata 925 e garantia?",
-  "Qual o prazo de entrega e frete grátis?",
+  "Calcular frete para meu CEP",
 ];
 
 export default function ConciergeWidget() {
@@ -40,6 +44,8 @@ export default function ConciergeWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [addedMixMsgId, setAddedMixMsgId] = useState<string | null>(null);
   const [whatsappHref, setWhatsappHref] = useState(
     "https://wa.me/5511999999999?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20FEMMI%20Joias%20e%20gostaria%20de%20atendimento."
   );
@@ -49,11 +55,18 @@ export default function ConciergeWidget() {
       id: "welcome",
       role: "assistant",
       content:
-        "Olá! Seja muito bem-vinda à FEMMI Joias ✨ Sou a Femmi, sua consultora virtual. Posso ajudar a escolher uma peça em Prata 925 ou banho Ouro 18k, montar um mix ou tirar dúvidas sobre frete e garantia. Como posso ajudar hoje?",
+        "Olá! Seja muito bem-vinda à FEMMI Joias ✨ Sou a Femmi, sua personal stylist virtual. Posso montar um mix com até 10% OFF progressivo + 5% OFF no PIX, sugerir presentes em Prata 925 ou Ouro 18k e estimar o frete para seu CEP. Como posso ajudar hoje?",
     },
   ]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      const savedSid = sessionStorage.getItem("femmi_chat_session");
+      if (savedSid) setSessionId(savedSid);
+    } catch {}
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -85,6 +98,49 @@ export default function ConciergeWidget() {
     return null;
   }
 
+  // Adiciona o Mix inteiro (1 a 3 peças) direto à sacola em 1 clique!
+  const handleAddMixToCart = (msgId: string, products: RecommendedProduct[]) => {
+    try {
+      const raw = localStorage.getItem("femmi_cart");
+      const cart: any[] = raw ? JSON.parse(raw) : [];
+
+      for (const p of products) {
+        const existingIdx = cart.findIndex((i) => i.id === p.id);
+        if (existingIdx > -1) {
+          cart[existingIdx].quantity += 1;
+        } else {
+          cart.push({
+            id: p.id,
+            name: p.name,
+            price: Number(p.price),
+            image: p.image || "/ring_gold.png",
+            quantity: 1,
+          });
+        }
+        trackStoreEvent({
+          eventType: "ADD_TO_CART",
+          productId: p.id,
+          productName: p.name,
+          value: Number(p.price),
+        });
+      }
+
+      localStorage.setItem("femmi_cart", JSON.stringify(cart));
+      setAddedMixMsgId(msgId);
+      setTimeout(() => setAddedMixMsgId(null), 3500);
+
+      // Dispara evento customizado + abre botão da sacola se presente na página
+      window.dispatchEvent(new Event("storage"));
+      const cartBtn = document.getElementById("cart-btn");
+      if (cartBtn) {
+        setTimeout(() => {
+          setIsOpen(false);
+          cartBtn.click();
+        }, 600);
+      }
+    } catch {}
+  };
+
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
@@ -106,6 +162,8 @@ export default function ConciergeWidget() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: trimmed,
+          sessionId,
+          currentPath: pathname || "/",
           history: nextMessages.slice(-8).map((m) => ({
             role: m.role,
             content: m.content,
@@ -114,11 +172,24 @@ export default function ConciergeWidget() {
       });
 
       const data = await res.json();
+      if (data.sessionId && data.sessionId !== sessionId) {
+        setSessionId(data.sessionId);
+        try {
+          sessionStorage.setItem("femmi_chat_session", data.sessionId);
+        } catch {}
+      }
+
       const replyText =
+        data.text ||
         data.reply ||
-        data.response ||
         data.message ||
         "Será um prazer ajudar! Se preferir, clique no botão do WhatsApp acima para falar direto com nosso ateliê.";
+
+      const recs: RecommendedProduct[] = Array.isArray(data.products) && data.products.length > 0
+        ? data.products
+        : data.product
+        ? [data.product]
+        : [];
 
       setMessages((prev) => [
         ...prev,
@@ -126,7 +197,7 @@ export default function ConciergeWidget() {
           id: `a-${Date.now()}`,
           role: "assistant",
           content: replyText,
-          recommendation: data.recommendedProduct || undefined,
+          recommendations: recs.length > 0 ? recs : undefined,
         },
       ]);
     } catch {
@@ -154,21 +225,21 @@ export default function ConciergeWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.96 }}
             transition={{ duration: 0.22 }}
-            className="w-[calc(100vw-2.5rem)] sm:w-[370px] h-[510px] max-h-[75vh] rounded-2xl border border-brand-gold/30 bg-[#fbf8f3] dark:bg-stone-950 shadow-2xl flex flex-col overflow-hidden"
+            className="w-[calc(100vw-2.5rem)] sm:w-[385px] h-[540px] max-h-[78vh] rounded-2xl border border-brand-gold/30 bg-[#fbf8f3] dark:bg-stone-950 shadow-2xl flex flex-col overflow-hidden"
           >
             {/* Header acolhedor */}
-            <div className="bg-stone-950 text-white px-4 py-3.5 flex items-center justify-between">
+            <div className="bg-[#161412] text-white px-4 py-3.5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="h-9 w-9 rounded-full bg-brand-gold/20 border border-brand-gold/50 flex items-center justify-center text-brand-gold">
                   <Sparkles className="h-4 w-4" />
                 </div>
                 <div>
                   <h3 className="font-serif text-sm font-semibold tracking-wide">
-                    Femmi • Consultora Virtual
+                    Femmi • Personal Stylist IA
                   </h3>
                   <p className="text-[10px] text-stone-300 flex items-center gap-1">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 inline-block" />
-                    Online agora • Curadoria &amp; Atendimento
+                    Online • Monta seu Mix &amp; Calcula Frete
                   </p>
                 </div>
               </div>
@@ -198,59 +269,104 @@ export default function ConciergeWidget() {
               ref={scrollRef}
               className="flex-1 overflow-y-auto p-4 space-y-3 text-xs"
             >
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex flex-col ${
-                    msg.role === "user" ? "items-end" : "items-start"
-                  }`}
-                >
+              {messages.map((msg) => {
+                const recs = msg.recommendations || [];
+                const mixSum = recs.reduce((s, p) => s + Number(p.price), 0);
+                const progPct = recs.length >= 3 ? 10 : recs.length === 2 ? 5 : 0;
+                const mixPixTotal = mixSum * (1 - progPct / 100) * 0.95;
+
+                return (
                   <div
-                    className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 leading-relaxed whitespace-pre-line ${
-                      msg.role === "user"
-                        ? "bg-stone-950 text-white rounded-br-sm"
-                        : "bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-stone-800 dark:text-stone-200 rounded-bl-sm shadow-xs"
+                    key={msg.id}
+                    className={`flex flex-col ${
+                      msg.role === "user" ? "items-end" : "items-start"
                     }`}
                   >
-                    {msg.content}
-                  </div>
-
-                  {/* Card de produto recomendado pela IA */}
-                  {msg.recommendation && (
-                    <Link
-                      href={`/produto/${encodeURIComponent(msg.recommendation.id)}`}
-                      onClick={() => setIsOpen(false)}
-                      className="mt-2 w-[85%] flex items-center gap-3 rounded-xl border border-brand-gold/40 bg-white dark:bg-stone-900 p-2.5 hover:border-brand-gold transition-colors shadow-xs"
+                    <div
+                      className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 leading-relaxed whitespace-pre-line ${
+                        msg.role === "user"
+                          ? "bg-stone-950 text-white rounded-br-sm"
+                          : "bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-stone-800 dark:text-stone-200 rounded-bl-sm shadow-2xs"
+                      }`}
                     >
-                      <div className="relative h-12 w-12 rounded-lg overflow-hidden bg-stone-100 shrink-0">
-                        <Image
-                          src={msg.recommendation.image || "/ring_gold.png"}
-                          alt={msg.recommendation.name}
-                          fill
-                          className="object-cover"
-                        />
+                      {msg.content}
+                    </div>
+
+                    {/* Cards de Produtos / Mix Completo recomendados pela IA */}
+                    {recs.length > 0 && (
+                      <div className="mt-2 w-[90%] rounded-xl border border-brand-gold/40 bg-white dark:bg-stone-900 p-3 space-y-2 shadow-xs">
+                        {recs.length > 1 && (
+                          <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-brand-gold pb-1 border-b border-stone-100 dark:border-stone-800">
+                            <span>Mix Sugerido ({recs.length} peças)</span>
+                            <span className="text-emerald-600 dark:text-emerald-400">
+                              {progPct}% OFF + 5% PIX
+                            </span>
+                          </div>
+                        )}
+
+                        {recs.map((rec) => (
+                          <Link
+                            key={rec.id}
+                            href={`/produto/${encodeURIComponent(rec.sku || rec.id)}`}
+                            onClick={() => setIsOpen(false)}
+                            className="flex items-center gap-2.5 rounded-lg p-1.5 hover:bg-stone-50 dark:hover:bg-stone-800/50 transition-colors"
+                          >
+                            <div className="relative h-11 w-11 rounded-md overflow-hidden bg-stone-100 shrink-0">
+                              <Image
+                                src={rec.image || "/ring_gold.png"}
+                                alt={rec.name}
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-serif text-xs font-semibold text-stone-950 dark:text-white truncate">
+                                {rec.name}
+                              </p>
+                              <p className="text-[11px] font-bold text-brand-gold">
+                                R${" "}
+                                {Number(rec.price).toLocaleString("pt-BR", {
+                                  minimumFractionDigits: 2,
+                                })}
+                              </p>
+                            </div>
+                            <ExternalLink className="h-3.5 w-3.5 text-stone-400 shrink-0" />
+                          </Link>
+                        ))}
+
+                        {/* Botão de Ação: Adicionar 1 peça ou Mix Completo à Sacola */}
+                        <button
+                          type="button"
+                          onClick={() => handleAddMixToCart(msg.id, recs)}
+                          className="w-full h-9 rounded-lg bg-stone-950 text-white dark:bg-brand-gold dark:text-stone-950 text-[11px] font-bold hover:bg-brand-gold hover:text-white transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          {addedMixMsgId === msg.id ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" /> Adicionado à Sacola!
+                            </>
+                          ) : (
+                            <>
+                              <ShoppingBag className="h-3.5 w-3.5" />
+                              {recs.length > 1
+                                ? `Adicionar Mix (R$ ${mixPixTotal.toLocaleString("pt-BR", {
+                                    minimumFractionDigits: 2,
+                                  })} no PIX)`
+                                : `Garantir Peça (R$ ${mixPixTotal.toLocaleString("pt-BR", {
+                                    minimumFractionDigits: 2,
+                                  })} no PIX)`}
+                            </>
+                          )}
+                        </button>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-serif text-xs font-semibold text-stone-950 dark:text-white truncate">
-                          {msg.recommendation.name}
-                        </p>
-                        <p className="text-[11px] font-bold text-brand-gold">
-                          R${" "}
-                          {Number(msg.recommendation.price).toLocaleString("pt-BR", {
-                            minimumFractionDigits: 2,
-                          })}
-                        </p>
-                      </div>
-                      <ExternalLink className="h-3.5 w-3.5 text-brand-gold shrink-0" />
-                    </Link>
-                  )}
-                </div>
-              ))}
+                    )}
+                  </div>
+                );
+              })}
 
               {loading && (
                 <div className="flex items-center gap-2 text-stone-400 pl-1">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-gold" />
-                  <span className="text-[11px]">Femmi está escrevendo...</span>
+                  <span className="text-[11px]">Femmi está montando sua curadoria...</span>
                 </div>
               )}
 
@@ -283,7 +399,7 @@ export default function ConciergeWidget() {
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Pergunte sobre peças, mix ou frete..."
+                placeholder="Peça um mix, informe seu CEP ou tire dúvidas..."
                 className="flex-1 bg-stone-50 dark:bg-stone-950 border border-stone-200 dark:border-stone-800 rounded-full px-3.5 py-2 text-xs focus:outline-none focus:border-brand-gold dark:text-white"
               />
               <button
@@ -315,7 +431,7 @@ export default function ConciergeWidget() {
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="h-12 rounded-full bg-stone-950 text-white border border-brand-gold/40 px-4 shadow-xl hover:bg-brand-gold hover:text-stone-950 transition-all inline-flex items-center gap-2 cursor-pointer"
+          className="h-12 rounded-full bg-[#161412] text-white border border-brand-gold/40 px-4 shadow-xl hover:bg-brand-gold hover:text-stone-950 transition-all inline-flex items-center gap-2 cursor-pointer"
         >
           <Sparkles className="h-4 w-4 text-brand-gold" />
           <span className="text-xs font-semibold tracking-wide hidden sm:inline">
