@@ -793,7 +793,7 @@ export default function ProductDetailClient({
               <h2 className="text-xs font-bold uppercase tracking-wider text-stone-900 dark:text-white mb-2">
                 Sobre a Peça
               </h2>
-              <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">
+              <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400 whitespace-pre-line">
                 {product.description}
               </p>
             </div>

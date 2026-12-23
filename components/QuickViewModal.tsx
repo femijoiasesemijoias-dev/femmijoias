@@ -214,7 +214,7 @@ export default function QuickViewModal({
                 </div>
 
                 {/* Descrição */}
-                <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-400">
+                <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-400 whitespace-pre-line">
                   {product.description}
                 </p>
 
