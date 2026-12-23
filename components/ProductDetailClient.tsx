@@ -34,6 +34,7 @@ import {
   MAX_INSTALLMENTS,
   getPixPrice,
   getProductPath,
+  getInstallmentInfo,
 } from "@/lib/product-utils";
 
 interface CartItem {
@@ -217,16 +218,30 @@ export default function ProductDetailClient({
   const pixPrice = getPixPrice(finalPrice);
   const installmentPrice = finalPrice / MAX_INSTALLMENTS;
 
-  // Carrega carrinho do localStorage e dispara ViewContent no Meta Pixel
+  // Carrega carrinho do localStorage, escuta atualizações da Consultora IA e dispara ViewContent
   useEffect(() => {
-    try {
-      const localCart = localStorage.getItem("femmi_cart");
-      if (localCart) {
-        setCartItems(JSON.parse(localCart));
+    const syncCart = () => {
+      try {
+        const localCart = localStorage.getItem("femmi_cart");
+        if (localCart) setCartItems(JSON.parse(localCart));
+      } catch {}
+    };
+
+    const handleCustomCartUpdate = (ev: Event) => {
+      const detail = (ev as CustomEvent)?.detail;
+      if (Array.isArray(detail?.items)) {
+        setCartItems(detail.items);
+      } else {
+        syncCart();
       }
-    } catch {
-      // ignora erro de parse
-    }
+      if (detail?.openDrawer) {
+        setIsCartOpen(true);
+      }
+    };
+
+    syncCart();
+    window.addEventListener("femmi-cart-updated", handleCustomCartUpdate);
+    window.addEventListener("storage", syncCart);
 
     trackEvent("ViewContent", {
       content_ids: [product.sku || product.id],
@@ -242,6 +257,11 @@ export default function ProductDetailClient({
       productName: product.name,
       value: product.price,
     });
+
+    return () => {
+      window.removeEventListener("femmi-cart-updated", handleCustomCartUpdate);
+      window.removeEventListener("storage", syncCart);
+    };
   }, [product]);
 
   const saveCart = (items: CartItem[]) => {
@@ -486,9 +506,14 @@ export default function ProductDetailClient({
                     Novidade
                   </span>
                 )}
-                {product.stock > 0 && product.stock <= 2 && (
-                  <span className="px-3 py-1 rounded-full bg-amber-600 text-white text-[10px] font-bold uppercase tracking-wider">
-                    Últimas {product.stock} unidades
+                {product.stock === 1 && (
+                  <span className="px-3 py-1 rounded-full bg-stone-950/85 text-white text-[10px] font-semibold uppercase tracking-wider backdrop-blur-xs">
+                    Peça única disponível
+                  </span>
+                )}
+                {product.stock === 2 && (
+                  <span className="px-3 py-1 rounded-full bg-stone-900/80 text-white text-[10px] font-semibold uppercase tracking-wider backdrop-blur-xs">
+                    Curadoria limitada
                   </span>
                 )}
                 {product.stock <= 0 && (
@@ -598,7 +623,8 @@ export default function ProductDetailClient({
                 <strong className="text-stone-800 dark:text-stone-200">
                   R$ {finalPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                 </strong>{" "}
-                com parcelamento no cartão de crédito (consulte parcelas e bandeiras no checkout seguro).
+                — <strong className="text-stone-800 dark:text-stone-200">{getInstallmentInfo(finalPrice).label}</strong>{" "}
+                (consulte condições no checkout).
               </p>
 
               {finalPrice >= freeShippingMin && (
@@ -959,7 +985,11 @@ export default function ProductDetailClient({
                   Curadoria de Mix
                 </span>
                 <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-light text-stone-950 dark:text-white">
-                  Combine com esta peça
+                  {productMaterialInfo.isSilver
+                    ? "Combina com esta peça em Prata 925"
+                    : productMaterialInfo.finish.includes("Ródio")
+                    ? "Combina com esta peça em Ródio Nobre"
+                    : "Combina com esta peça em Ouro 18k"}
                 </h2>
               </div>
               <Link

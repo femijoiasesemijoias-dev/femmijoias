@@ -7,6 +7,7 @@ import {
   getPixPrice,
   getProductPath,
   toPublicImageUrl,
+  detectMetalFamily,
 } from "@/lib/product-utils";
 
 export {
@@ -65,10 +66,11 @@ export async function getProductBySlugOrId(
 
 export async function getRelatedProducts(
   excludeId: string,
-  limit = 4
+  limit = 4,
+  targetProduct?: { name?: string; description?: string; categoryId?: string }
 ): Promise<ProductDetailData[]> {
   try {
-    const products = await prisma.product.findMany({
+    const candidates = await prisma.product.findMany({
       where: {
         id: { not: excludeId },
         stock: { gt: 0 },
@@ -79,11 +81,35 @@ export async function getRelatedProducts(
         variants: true,
       },
       orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
-      take: limit,
+      take: 40,
     });
 
-    if (products.length > 0) {
-      return products.map((p) => ({
+    if (candidates.length > 0) {
+      let ordered = candidates;
+
+      if (targetProduct) {
+        const targetMetal = detectMetalFamily(targetProduct);
+        const targetIsCool = targetMetal === "prata" || targetMetal === "rodio";
+        const targetText = `${targetProduct.name || ""} ${targetProduct.description || ""}`.toLowerCase();
+        const stoneKeywords = ["morganita", "topazio", "esmeralda", "turmalina", "perola", "ametista", "paraiba", "zirconia"];
+        const targetStones = stoneKeywords.filter((k) => targetText.includes(k));
+
+        ordered = [...candidates].sort((a, b) => {
+          const score = (item: typeof a) => {
+            let s = 0;
+            const m = detectMetalFamily(item);
+            if (m === targetMetal) s += 120;
+            else if (targetIsCool && (m === "prata" || m === "rodio")) s += 90;
+            if (targetProduct.categoryId && item.categoryId !== targetProduct.categoryId) s += 25;
+            const itemText = `${item.name} ${item.description}`.toLowerCase();
+            if (targetStones.some((k) => itemText.includes(k))) s += 15;
+            return s;
+          };
+          return score(b) - score(a);
+        });
+      }
+
+      return ordered.slice(0, limit).map((p) => ({
         ...p,
         images: p.images.map((img) => ({ id: img.id, url: toPublicImageUrl(img) })),
       }));

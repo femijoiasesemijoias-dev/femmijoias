@@ -16,6 +16,21 @@ import {
   Check,
 } from "lucide-react";
 import { trackStoreEvent } from "@/lib/analytics";
+import { trackEvent } from "@/analytics/pixel";
+
+function renderFormattedText(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return (
+        <strong key={idx} className="font-semibold">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
 
 interface RecommendedProduct {
   id: string;
@@ -129,15 +144,23 @@ export default function ConciergeWidget() {
       setAddedMixMsgId(msgId);
       setTimeout(() => setAddedMixMsgId(null), 3500);
 
-      // Dispara evento customizado + abre botão da sacola se presente na página
-      window.dispatchEvent(new Event("storage"));
-      const cartBtn = document.getElementById("cart-btn");
-      if (cartBtn) {
-        setTimeout(() => {
-          setIsOpen(false);
-          cartBtn.click();
-        }, 600);
-      }
+      trackEvent("AddToCart", {
+        content_ids: products.map((p) => p.sku || p.id),
+        content_name: products.map((p) => p.name).join(" + "),
+        content_type: "product",
+        value: products.reduce((sum, p) => sum + Number(p.price), 0),
+        currency: "BRL",
+      });
+
+      // Notifica todas as páginas (Home, Produto, Instagram) para atualizar a Sacola na hora e abrir o Drawer
+      window.dispatchEvent(
+        new CustomEvent("femmi-cart-updated", {
+          detail: { items: cart, openDrawer: true },
+        })
+      );
+      setTimeout(() => {
+        setIsOpen(false);
+      }, 350);
     } catch {}
   };
 
@@ -216,7 +239,11 @@ export default function ConciergeWidget() {
   };
 
   return (
-    <div className="fixed bottom-3 right-3 z-30 flex flex-col items-end gap-2.5">
+    <div
+      className={`fixed bottom-3 right-3 ${
+        isOpen ? "z-[45]" : "z-30"
+      } flex flex-col items-end gap-2.5`}
+    >
       {/* Janela da Consultora IA */}
       <AnimatePresence>
         {isOpen && (
@@ -225,7 +252,7 @@ export default function ConciergeWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.96 }}
             transition={{ duration: 0.22 }}
-            className="w-[calc(100vw-2.5rem)] sm:w-[385px] h-[540px] max-h-[78vh] rounded-2xl border border-brand-gold/30 bg-[#fbf8f3] dark:bg-stone-950 shadow-2xl flex flex-col overflow-hidden"
+            className="w-[calc(100vw-1.5rem)] sm:w-[380px] h-[min(500px,calc(100vh-5.5rem))] rounded-2xl border border-brand-gold/30 bg-[#fbf8f3] dark:bg-stone-950 shadow-2xl flex flex-col overflow-hidden"
           >
             {/* Header acolhedor */}
             <div className="bg-[#161412] text-white px-4 py-3.5 flex items-center justify-between">
@@ -289,7 +316,7 @@ export default function ConciergeWidget() {
                           : "bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-stone-800 dark:text-stone-200 rounded-bl-sm shadow-2xs"
                       }`}
                     >
-                      {msg.content}
+                      {renderFormattedText(msg.content)}
                     </div>
 
                     {/* Cards de Produtos / Mix Completo recomendados pela IA */}

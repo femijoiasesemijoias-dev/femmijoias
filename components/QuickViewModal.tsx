@@ -6,6 +6,7 @@ import { X, ShoppingBag, ChevronLeft, ChevronRight, Sparkles, ShieldCheck, Heart
 import Image from "next/image";
 import Link from "next/link";
 import ImageZoomMagnifier from "@/components/ImageZoomMagnifier";
+import { getInstallmentInfo } from "@/lib/product-utils";
 
 interface ProductImage {
   id: string;
@@ -208,7 +209,7 @@ export default function QuickViewModal({
                     </span>
                   </div>
                   <span className="text-xs text-stone-500 block mt-1">
-                    ou R$ {product.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} • parcelamento no cartão
+                    ou R$ {product.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} — {getInstallmentInfo(product.price).label}
                   </span>
                 </div>
 

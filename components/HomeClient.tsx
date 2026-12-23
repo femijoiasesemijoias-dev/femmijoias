@@ -38,6 +38,7 @@ import QuickViewModal from "@/components/QuickViewModal";
 import InstagramFeed from "@/components/InstagramFeed";
 import FooterTrustBar from "@/components/FooterTrustBar";
 import MediaVideo, { VideoBadge } from "@/components/MediaVideo";
+import { getInstallmentInfo } from "@/lib/product-utils";
 
 interface ProductImage {
   id: string;
@@ -163,9 +164,10 @@ export default function HomeClient({
   // Favoritos
   const [wishlist, setWishlist] = useState<string[]>([]);
 
-  // Filtros e ordenação da vitrine (CRO — Categoria + Material/Banho)
+  // Filtros e ordenação da vitrine (CRO — Categoria + Material/Banho + Ocasião)
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>("TODOS");
   const [selectedMaterialFilter, setSelectedMaterialFilter] = useState<string>("TODOS");
+  const [selectedOccasionFilter, setSelectedOccasionFilter] = useState<string>("TODOS");
   const [sortBy, setSortBy] = useState<"recent" | "price_asc" | "price_desc">("recent");
 
   // Newsletter lead
@@ -218,15 +220,37 @@ export default function HomeClient({
 
   useEffect(() => {
     loadStorefrontData(true);
-    
-    const localCart = localStorage.getItem("femmi_cart");
-    if (localCart) {
-      try {
-        setCartItems(JSON.parse(localCart));
-      } catch (e) {
-        console.error(e);
+
+    const syncCartFromStorage = () => {
+      const localCart = localStorage.getItem("femmi_cart");
+      if (localCart) {
+        try {
+          setCartItems(JSON.parse(localCart));
+        } catch (e) {
+          console.error(e);
+        }
       }
-    }
+    };
+
+    const handleCustomCartUpdate = (ev: Event) => {
+      const detail = (ev as CustomEvent)?.detail;
+      if (Array.isArray(detail?.items)) {
+        setCartItems(detail.items);
+      } else {
+        syncCartFromStorage();
+      }
+      if (detail?.openDrawer) {
+        setIsCartOpen(true);
+      }
+    };
+
+    syncCartFromStorage();
+    window.addEventListener("femmi-cart-updated", handleCustomCartUpdate);
+    window.addEventListener("storage", syncCartFromStorage);
+    return () => {
+      window.removeEventListener("femmi-cart-updated", handleCustomCartUpdate);
+      window.removeEventListener("storage", syncCartFromStorage);
+    };
   }, []);
 
   // Controla rotação automática dos Banners do Hero
@@ -447,13 +471,52 @@ export default function HomeClient({
       });
     }
 
+    if (selectedOccasionFilter !== "TODOS") {
+      base = base.filter((p) => {
+        const hay = normalizeText(`${p.name} ${p.description} ${p.category?.name || ""}`);
+        if (selectedOccasionFilter === "ATE_150") return p.price <= 150;
+        if (selectedOccasionFilter === "RELIGIOSOS") {
+          return (
+            hay.includes("religioso") ||
+            hay.includes("nossa senhora") ||
+            hay.includes("medalha") ||
+            hay.includes("espirito santo") ||
+            hay.includes("escapulario") ||
+            hay.includes("cruz")
+          );
+        }
+        if (selectedOccasionFilter === "DIA_A_DIA") {
+          return (
+            hay.includes("liso") ||
+            hay.includes("argola") ||
+            hay.includes("ponto de luz") ||
+            hay.includes("delicad") ||
+            hay.includes("fininho") ||
+            hay.includes("ear hook") ||
+            p.price <= 140
+          );
+        }
+        if (selectedOccasionFilter === "ESPECIAIS") {
+          return (
+            hay.includes("conjunto") ||
+            hay.includes("riviera") ||
+            hay.includes("fusion") ||
+            hay.includes("esmeralda") ||
+            hay.includes("festa") ||
+            p.price >= 180
+          );
+        }
+        return true;
+      });
+    }
+
     if (sortBy === "price_asc") {
       base.sort((a, b) => a.price - b.price);
     } else if (sortBy === "price_desc") {
       base.sort((a, b) => b.price - a.price);
     }
     return base;
-  }, [products, selectedCategoryFilter, selectedMaterialFilter, sortBy]);
+  }, [products, selectedCategoryFilter, selectedMaterialFilter, selectedOccasionFilter, sortBy]);
 
   const STYLE_CARDS = [
     { label: "Anéis", img: "/ring_gold.png", filter: "Anéis" },
@@ -499,7 +562,7 @@ export default function HomeClient({
           {/* Navigation Links Desktop */}
           <nav className="hidden md:flex md:items-center md:space-x-7">
             <a href="#destaques" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Coleções</a>
-            <Link href="/instagram" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Compre o Look</Link>
+            <Link href="/compre-o-look" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Compre o Look</Link>
             <a href="#monte-seu-mix" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Monte seu Mix</a>
             <a href="#atelie" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">O Ateliê</a>
             <Link href="/rastrear-pedido" className="text-xs font-semibold uppercase tracking-widest text-stone-700 transition-colors hover:text-brand-gold dark:text-stone-300 dark:hover:text-brand-gold">Rastrear</Link>
@@ -567,7 +630,7 @@ export default function HomeClient({
             </div>
             <nav className="mt-4 flex flex-col space-y-4 px-5">
               <a href="#destaques" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Coleções</a>
-              <Link href="/instagram" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Compre o Look</Link>
+              <Link href="/compre-o-look" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Compre o Look</Link>
               <a href="#monte-seu-mix" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>Monte seu Mix &amp; Presentes</a>
               <a href="#atelie" className="text-sm font-semibold uppercase tracking-wider text-stone-800 hover:text-brand-gold dark:text-stone-200" onClick={() => setMobileMenuOpen(false)}>O Ateliê FEMMI</a>
               <Link href="/minha-conta" className="text-sm font-semibold uppercase tracking-wider text-brand-gold" onClick={() => setMobileMenuOpen(false)}>Minha Conta &amp; Pedidos</Link>
@@ -595,7 +658,7 @@ export default function HomeClient({
                 Ver Coleção
               </a>
               <Link
-                href="/instagram"
+                href="/compre-o-look"
                 className="inline-flex h-12 items-center justify-center rounded-sm border border-stone-300 dark:border-stone-700 px-7 text-xs font-semibold tracking-wider uppercase text-stone-800 dark:text-stone-200 hover:border-brand-gold hover:text-brand-gold transition-colors"
               >
                 Compre o Look
@@ -761,7 +824,7 @@ export default function HomeClient({
               </h2>
             </div>
             <Link
-              href="/instagram"
+              href="/compre-o-look"
               className="text-xs font-semibold text-brand-gold hover:underline inline-flex items-center gap-1"
             >
               Ver vitrine Compre o Look <ArrowRight className="h-3.5 w-3.5" />
@@ -832,9 +895,12 @@ export default function HomeClient({
                   onClick={() => {
                     setSelectedCategoryFilter("TODOS");
                     setSelectedMaterialFilter("TODOS");
+                    setSelectedOccasionFilter("TODOS");
                   }}
                   className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                    selectedCategoryFilter === "TODOS" && selectedMaterialFilter === "TODOS"
+                    selectedCategoryFilter === "TODOS" &&
+                    selectedMaterialFilter === "TODOS" &&
+                    selectedOccasionFilter === "TODOS"
                       ? "bg-stone-950 text-white dark:bg-brand-gold dark:text-stone-950"
                       : "bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300 hover:border-brand-gold"
                   }`}
@@ -888,10 +954,10 @@ export default function HomeClient({
               </div>
             </div>
 
-            {/* Filtro de Material / Banho (Hipoalergênico) */}
+            {/* Linha 2: Material e Acabamento (separado das características técnicas) */}
             <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-stone-200/50 dark:border-stone-800/60">
               <span className="text-[10px] font-semibold uppercase tracking-widest text-stone-400 mr-1">
-                Material &amp; Banho:
+                Material e acabamento:
               </span>
               {[
                 { label: "Todos", value: "TODOS" },
@@ -912,12 +978,41 @@ export default function HomeClient({
                   {mat.label}
                 </button>
               ))}
+            </div>
+
+            {/* Linha 3: Curadoria por Ocasião + Selo de Características */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-200/40 dark:border-stone-800/40">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-semibold uppercase tracking-widest text-stone-400 mr-1">
+                  Ocasião:
+                </span>
+                {[
+                  { label: "Todas", value: "TODOS" },
+                  { label: "Presentes até R$ 150", value: "ATE_150" },
+                  { label: "Presentes Religiosos", value: "RELIGIOSOS" },
+                  { label: "Para o Dia a Dia", value: "DIA_A_DIA" },
+                  { label: "Ocasiões Especiais", value: "ESPECIAIS" },
+                ].map((occ) => (
+                  <button
+                    key={occ.value}
+                    type="button"
+                    onClick={() => setSelectedOccasionFilter(occ.value)}
+                    className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                      selectedOccasionFilter === occ.value
+                        ? "bg-stone-900 text-white dark:bg-brand-gold dark:text-stone-950"
+                        : "bg-white/70 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-stone-600 dark:text-stone-400 hover:border-brand-gold/50"
+                    }`}
+                  >
+                    {occ.label}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
                 onClick={() => setInfoModalType("warranty")}
-                className="ml-auto text-[11px] font-medium text-brand-gold hover:underline inline-flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-medium text-brand-gold hover:underline inline-flex items-center gap-1 cursor-pointer"
               >
-                <ShieldCheck className="h-3.5 w-3.5" /> 100% Níquel-Free • Ver Garantia
+                <ShieldCheck className="h-3.5 w-3.5" /> Livre de níquel • Garantia 1 ano
               </button>
             </div>
           </div>
@@ -1000,15 +1095,20 @@ export default function HomeClient({
                       <Heart className={`h-4 w-4 ${wishlist.includes(product.id) ? "fill-red-500 text-red-500" : ""}`} />
                     </button>
 
-                    {/* Stock Alert Badge */}
+                    {/* Stock Alert Badge (linguagem de boutique de luxo) */}
                     {product.stock <= 0 && (
                       <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 bg-red-600 text-white font-semibold text-[9px] uppercase tracking-wider rounded-full z-20">
                         Esgotado
                       </span>
                     )}
-                    {product.stock > 0 && product.stock <= 2 && (
-                      <span className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-amber-700/90 text-white font-semibold text-[9px] uppercase tracking-wider rounded-full z-20 backdrop-blur-xs">
-                        Últimas {product.stock}
+                    {product.stock === 1 && (
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 bg-stone-950/80 text-white font-medium text-[9px] uppercase tracking-wider rounded-full z-20 backdrop-blur-xs">
+                        Peça única
+                      </span>
+                    )}
+                    {product.stock === 2 && (
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 bg-stone-900/70 text-white font-medium text-[9px] uppercase tracking-wider rounded-full z-20 backdrop-blur-xs">
+                        Curadoria limitada
                       </span>
                     )}
                   </div>
@@ -1042,7 +1142,7 @@ export default function HomeClient({
                         </span>
                       </div>
                       <span className="text-[10px] text-stone-400 block mt-0.5">
-                        ou R$ {product.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} • parcelamento no cartão
+                        ou {getInstallmentInfo(product.price).label}
                       </span>
                     </div>
 

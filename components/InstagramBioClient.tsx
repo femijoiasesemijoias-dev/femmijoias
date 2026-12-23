@@ -74,7 +74,7 @@ export default function InstagramBioClient({
   const couponDiscount = Number(siteSettings.coupon_discount) || 10;
   const cleanHandle = (siteSettings.instagram || "@femmijoias.oficial").replace("@", "");
 
-  const rawPhone = (siteSettings.contact_phone || "11999999999").replace(/\D/g, "");
+  const rawPhone = (siteSettings.contact_phone || "6192295814").replace(/\D/g, "");
   const whatsappNumber = rawPhone.startsWith("55") ? rawPhone : `55${rawPhone}`;
   const whatsappHref = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
     "Olá! Vim pelo Instagram da FEMMI Joias e gostaria de ajuda para escolher uma peça."
@@ -92,12 +92,28 @@ export default function InstagramBioClient({
       : products.filter((p) => (p.category?.name || "Semijoias") === selectedCategory);
 
   useEffect(() => {
-    try {
-      const localCart = localStorage.getItem("femmi_cart");
-      if (localCart) setCartItems(JSON.parse(localCart));
-    } catch {
-      // ignora erro de parse
-    }
+    const syncCart = () => {
+      try {
+        const localCart = localStorage.getItem("femmi_cart");
+        if (localCart) setCartItems(JSON.parse(localCart));
+      } catch {}
+    };
+
+    const handleCustomCartUpdate = (ev: Event) => {
+      const detail = (ev as CustomEvent)?.detail;
+      if (Array.isArray(detail?.items)) {
+        setCartItems(detail.items);
+      } else {
+        syncCart();
+      }
+      if (detail?.openDrawer) {
+        setIsCartOpen(true);
+      }
+    };
+
+    syncCart();
+    window.addEventListener("femmi-cart-updated", handleCustomCartUpdate);
+    window.addEventListener("storage", syncCart);
 
     // Busca posts reais do Instagram (se configurado)
     fetch("/api/instagram")
@@ -108,6 +124,11 @@ export default function InstagramBioClient({
         }
       })
       .catch(() => {});
+
+    return () => {
+      window.removeEventListener("femmi-cart-updated", handleCustomCartUpdate);
+      window.removeEventListener("storage", syncCart);
+    };
   }, []);
 
   const saveCart = (items: CartItem[]) => {

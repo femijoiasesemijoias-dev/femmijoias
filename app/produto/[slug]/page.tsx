@@ -77,7 +77,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
   }
 
   const [relatedProducts, siteSettings] = await Promise.all([
-    getRelatedProducts(product.id, 4),
+    getRelatedProducts(product.id, 4, {
+      name: product.name,
+      description: product.description,
+      categoryId: product.category?.id,
+    }),
     getStoreSettingsMap(),
   ]);
 

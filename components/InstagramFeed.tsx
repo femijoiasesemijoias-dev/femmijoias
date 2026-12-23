@@ -239,11 +239,11 @@ export default function InstagramFeed({ instagramHandle }: InstagramFeedProps) {
         {/* Botões de ação compactos */}
         <div className="mt-6 flex flex-wrap justify-center gap-2.5">
           <Link
-            href="/instagram"
+            href="/compre-o-look"
             className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-stone-950 text-white dark:bg-brand-gold text-[11px] font-semibold hover:bg-brand-gold transition-all shadow-xs"
           >
             <ShoppingBag size={12} />
-            Compre os Looks do Instagram
+            Ver Composições (Compre o Look)
           </Link>
           <a
             href={profileUrl}
@@ -261,7 +261,7 @@ export default function InstagramFeed({ instagramHandle }: InstagramFeedProps) {
             >
               <InstagramIcon size={11} color="white" />
             </div>
-            Seguir @{cleanHandle}
+            Inspire-se no Instagram
             <ExternalLink
               size={10}
               className="opacity-50 group-hover:opacity-100 transition-opacity"
