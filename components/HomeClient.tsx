@@ -518,12 +518,56 @@ export default function HomeClient({
     return base;
   }, [products, selectedCategoryFilter, selectedMaterialFilter, selectedOccasionFilter, sortBy]);
 
-  const STYLE_CARDS = [
-    { label: "Anéis", img: "/ring_gold.png", filter: "Anéis" },
-    { label: "Colares", img: "/necklace_emerald.png", filter: "Colares" },
-    { label: "Brincos", img: "/earrings_pearl.png", filter: "Brincos" },
-    { label: "Pulseiras", img: "/bracelet_minimal.png", filter: "Pulseiras" },
-  ];
+  const BASE_STYLE_CARDS = React.useMemo(
+    () => [
+      { label: "Anéis", fallbackImg: "/ring_gold.png", filter: "Anéis" },
+      { label: "Colares", fallbackImg: "/necklace_emerald.png", filter: "Colares" },
+      { label: "Brincos", fallbackImg: "/earrings_pearl.png", filter: "Brincos" },
+      { label: "Pulseiras", fallbackImg: "/bracelet_minimal.png", filter: "Pulseiras" },
+    ],
+    []
+  );
+
+  // Retorna produtos em estoque com foto real pertencentes a uma categoria
+  const getInStockImagesForCategory = React.useCallback(
+    (categoryFilter: string): string[] => {
+      const target = normalizeText(categoryFilter);
+      const aliases = CATEGORY_ALIASES[target] || [target];
+      return products
+        .filter((p) => {
+          if (p.stock <= 0 || !p.images?.[0]?.url) return false;
+          const catName = normalizeText(p.category?.name || "");
+          const prodName = normalizeText(p.name || "");
+          return aliases.some((a) => catName === a || catName.includes(a) || prodName.includes(a));
+        })
+        .map((p) => p.images[0].url);
+    },
+    [products]
+  );
+
+  // Estado de imagens aleatórias sorteadas no carregamento (sem erro de hidratação SSR)
+  const [randomStyleImages, setRandomStyleImages] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (products.length === 0) return;
+    const picked: Record<string, string> = {};
+    for (const card of BASE_STYLE_CARDS) {
+      const pool = getInStockImagesForCategory(card.filter);
+      if (pool.length > 0) {
+        picked[card.filter] = pool[Math.floor(Math.random() * pool.length)];
+      }
+    }
+    setRandomStyleImages(picked);
+  }, [products.length, BASE_STYLE_CARDS, getInStockImagesForCategory]);
+
+  const STYLE_CARDS = BASE_STYLE_CARDS.map((card) => {
+    const pool = getInStockImagesForCategory(card.filter);
+    return {
+      label: card.label,
+      filter: card.filter,
+      img: randomStyleImages[card.filter] || pool[0] || card.fallbackImg,
+    };
+  });
 
   return (
     <div className="min-h-screen bg-[#fbf8f3] text-[#1f1b18] selection:bg-brand-gold/30 dark:bg-[#0f0e0d] dark:text-stone-300">
