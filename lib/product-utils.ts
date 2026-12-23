@@ -71,23 +71,65 @@ export function detectMetalFamily(product: {
   return "ouro";
 }
 
+export const MAX_INTEREST_FREE_INSTALLMENTS = 3;
+export const MAX_CARD_INSTALLMENTS = 12;
+export const ASAAS_MONTHLY_INTEREST_RATE = 0.0249; // 2,49% a.m. (taxa de parcelamento Asaas a partir de 4x)
+
 /**
- * Calcula sugestão clara de parcelamento no cartão compatível com a faixa de preço
- * (sem prometer "sem juros" caso o checkout aplique taxas).
+ * Calcula tabela real de parcelas:
+ * - 1x a 3x: sem juros (cliente paga o preço cheio dividido igualmente)
+ * - 4x a 12x: com juros compostos de 2,49% a.m. (Tabela Price — repasse das taxas Asaas)
+ */
+export function calculateCardInstallment(total: number, count: number): {
+  count: number;
+  installmentValue: number;
+  totalWithInterest: number;
+  interestFree: boolean;
+} {
+  const safeCount = Math.max(1, Math.min(MAX_CARD_INSTALLMENTS, Math.round(count)));
+  if (safeCount <= MAX_INTEREST_FREE_INSTALLMENTS) {
+    return {
+      count: safeCount,
+      installmentValue: Number((total / safeCount).toFixed(2)),
+      totalWithInterest: Number(total.toFixed(2)),
+      interestFree: true,
+    };
+  }
+  const r = ASAAS_MONTHLY_INTEREST_RATE;
+  const factor = (r * Math.pow(1 + r, safeCount)) / (Math.pow(1 + r, safeCount) - 1);
+  const installmentValue = Number((total * factor).toFixed(2));
+  const totalWithInterest = Number((installmentValue * safeCount).toFixed(2));
+  return {
+    count: safeCount,
+    installmentValue,
+    totalWithInterest,
+    interestFree: false,
+  };
+}
+
+/**
+ * Texto principal de parcelamento na vitrine: até 3x sem juros (parcela mínima R$ 20).
  */
 export function getInstallmentInfo(price: number): {
   count: number;
   value: number;
   label: string;
 } {
-  const count = price >= 300 ? 6 : price >= 90 ? 3 : 2;
+  const count = price >= 60 ? 3 : price >= 40 ? 2 : 1;
   const value = price / count;
+  if (count === 1) {
+    return {
+      count: 1,
+      value: price,
+      label: `R$ ${price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} no cartão`,
+    };
+  }
   return {
     count,
     value,
     label: `em até ${count}x de R$ ${value.toLocaleString("pt-BR", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    })} no cartão`,
+    })} sem juros`,
   };
 }

@@ -624,7 +624,7 @@ export default function ProductDetailClient({
                   R$ {finalPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                 </strong>{" "}
                 — <strong className="text-stone-800 dark:text-stone-200">{getInstallmentInfo(finalPrice).label}</strong>{" "}
-                (consulte condições no checkout).
+                (ou de 4x a 12x com juros no cartão).
               </p>
 
               {finalPrice >= freeShippingMin && (

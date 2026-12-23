@@ -4,6 +4,7 @@ import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 import { createPixCharge, createCardCheckoutCharge } from "@/lib/payment";
+import { calculateCardInstallment } from "@/lib/product-utils";
 
 const CheckoutSchema = z.object({
   items: z
@@ -32,6 +33,7 @@ const CheckoutSchema = z.object({
   shippingPrice: z.number().min(0).optional().default(0),
   shippingService: z.string().max(50).optional(),
   paymentMethod: z.enum(["pix", "card"]).optional().default("pix"),
+  installments: z.number().int().min(1).max(12).optional().default(1),
   utmSource: z.string().max(100).optional(),
   utmCampaign: z.string().max(100).optional(),
 });
@@ -63,6 +65,7 @@ export async function POST(req: Request) {
       shippingPrice,
       shippingService,
       paymentMethod,
+      installments,
       utmSource,
       utmCampaign,
     } = parsed.data;
@@ -160,7 +163,14 @@ export async function POST(req: Request) {
     const afterCoupon = afterProgressive * (1 - couponPercent / 100);
     const pixDiscountPercent = paymentMethod === "pix" ? 5 : 0;
     const afterPix = afterCoupon * (1 - pixDiscountPercent / 100);
-    const totalAmount = Number((afterPix + (shippingPrice ?? 0)).toFixed(2));
+    const baseTotalAmount = Number((afterPix + (shippingPrice ?? 0)).toFixed(2));
+    const safeInstallments =
+      paymentMethod === "card" ? Math.max(1, Math.min(12, Number(installments) || 1)) : 1;
+    const installmentCalc =
+      paymentMethod === "card"
+        ? calculateCardInstallment(baseTotalAmount, safeInstallments)
+        : null;
+    const totalAmount = installmentCalc ? installmentCalc.totalWithInterest : baseTotalAmount;
 
     // Cria o pedido completo no banco
     const order = await prisma.order.create({
@@ -219,7 +229,8 @@ export async function POST(req: Request) {
           { id: order.id, totalAmount: order.totalAmount },
           email,
           name || "Cliente FEMMI",
-          cpf
+          cpf,
+          safeInstallments
         );
         invoiceUrl = cardData.invoiceUrl;
         await prisma.order.update({

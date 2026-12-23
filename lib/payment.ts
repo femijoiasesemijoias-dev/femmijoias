@@ -171,13 +171,32 @@ export async function createCardCheckoutCharge(
   order: { id: string; totalAmount: number },
   buyerEmail: string,
   buyerName: string = "Cliente FEMMI",
-  buyerCpf?: string
+  buyerCpf?: string,
+  installmentCount: number = 1
 ): Promise<CardCheckoutResult> {
   const apiKey = (process.env.ASAAS_API_KEY || "").trim();
   const customer = await findOrCreateCustomer(buyerEmail, buyerName, buyerCpf);
 
   const dueDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
   const dueDateStr = dueDate.toISOString().split("T")[0];
+  const safeInstallments = Math.max(1, Math.min(12, Math.round(installmentCount || 1)));
+
+  const paymentBody: Record<string, any> = {
+    customer: customer.id,
+    billingType: "CREDIT_CARD",
+    dueDate: dueDateStr,
+    description: `Pedido FEMMI Joias #${order.id.slice(0, 8).toUpperCase()}${
+      safeInstallments > 1 ? ` (${safeInstallments}x)` : ""
+    }`,
+    externalReference: order.id,
+  };
+
+  if (safeInstallments > 1) {
+    paymentBody.installmentCount = safeInstallments;
+    paymentBody.totalValue = Number(order.totalAmount.toFixed(2));
+  } else {
+    paymentBody.value = Number(order.totalAmount.toFixed(2));
+  }
 
   const chargeRes = await fetch(`${ASAAS_BASE_URL}/payments`, {
     method: "POST",
@@ -185,14 +204,7 @@ export async function createCardCheckoutCharge(
       access_token: apiKey,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      customer: customer.id,
-      billingType: "CREDIT_CARD",
-      value: Number(order.totalAmount.toFixed(2)),
-      dueDate: dueDateStr,
-      description: `Pedido FEMMI Joias #${order.id.slice(0, 8).toUpperCase()}`,
-      externalReference: order.id,
-    }),
+    body: JSON.stringify(paymentBody),
   });
 
   if (!chargeRes.ok) {

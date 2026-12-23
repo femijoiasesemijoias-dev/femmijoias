@@ -534,7 +534,7 @@ export default function HomeClient({
           <strong className="text-brand-gold">
             R$ {Number(siteSettings.free_shipping_min || 350).toLocaleString("pt-BR")}
           </strong>{" "}
-          • <strong className="text-emerald-400">5% OFF no PIX</strong> • Parcelamento no cartão
+          • <strong className="text-emerald-400">5% OFF no PIX</strong> • Até 3x sem juros no cartão
         </span>
       </div>
 

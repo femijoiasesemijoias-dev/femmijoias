@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, CreditCard, QrCode, ClipboardCheck, ArrowLeft, CheckCircle2, Loader2, ExternalLink, ShieldCheck } from "lucide-react";
 import { trackEvent } from "@/analytics/pixel";
+import { calculateCardInstallment } from "@/lib/product-utils";
 
 interface CheckoutItem {
   id: string;
@@ -40,6 +41,7 @@ export default function CheckoutModal({
   const { data: session } = useSession();
   const [step, setStep] = useState<"form" | "payment" | "processing" | "pix_awaiting" | "card_awaiting" | "success">("form");
   const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
+  const [installments, setInstallments] = useState<number>(1);
   
   // Form states
   const [name, setName] = useState("");
@@ -79,7 +81,10 @@ export default function CheckoutModal({
   const progressiveDiscount = Number((subtotal * (progressivePercent / 100)).toFixed(2));
   const afterCoupon = Math.max(0, subtotal - progressiveDiscount - discountAmount);
   const pixDiscount = paymentMethod === "pix" ? Number((afterCoupon * 0.05).toFixed(2)) : 0;
-  const total = Number((afterCoupon - pixDiscount + shippingPrice).toFixed(2));
+  const baseTotal = Number((afterCoupon - pixDiscount + shippingPrice).toFixed(2));
+  const selectedInstallmentCalc =
+    paymentMethod === "card" ? calculateCardInstallment(baseTotal, installments) : null;
+  const total = selectedInstallmentCalc ? selectedInstallmentCalc.totalWithInterest : baseTotal;
 
   const handleNextStep = (e: React.FormEvent) => {
     e.preventDefault();
@@ -160,6 +165,7 @@ export default function CheckoutModal({
           shippingPrice,
           shippingService: shippingName,
           paymentMethod,
+          installments: paymentMethod === "card" ? installments : 1,
           utmSource: utmData.utmSource,
           utmCampaign: utmData.utmCampaign,
           items: items.map(i => ({ productId: i.id, quantity: i.quantity }))
@@ -449,16 +455,46 @@ export default function CheckoutModal({
 
                 {/* Card view */}
                 {paymentMethod === "card" && (
-                  <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-950/40 p-5 space-y-3 text-center">
-                    <ShieldCheck className="h-8 w-8 text-brand-gold mx-auto" />
-                    <h4 className="font-serif text-base font-semibold text-stone-900 dark:text-white">
-                      Pagamento Seguro no Cartão (Asaas)
-                    </h4>
-                    <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-                      Ao clicar em <strong>Pagar</strong>, abriremos o ambiente criptografado oficial do <strong>Asaas</strong> para você digitar seu cartão e escolher o parcelamento com proteção antifraude.
-                    </p>
-                    <p className="text-[11px] text-stone-400">
-                      Seus dados de cartão não ficam salvos no nosso servidor.
+                  <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-950/40 p-5 space-y-4">
+                    <div className="flex items-center gap-2.5">
+                      <ShieldCheck className="h-6 w-6 text-brand-gold shrink-0" />
+                      <div className="text-left">
+                        <h4 className="font-serif text-sm font-semibold text-stone-900 dark:text-white">
+                          Parcelamento Seguro no Cartão (Asaas)
+                        </h4>
+                        <p className="text-[11px] text-stone-500">
+                          Até 3x sem juros • De 4x a 12x com juros do cartão (2,49% a.m.)
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5 text-left">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-stone-500 block">
+                        Escolha o número de parcelas
+                      </label>
+                      <select
+                        value={installments}
+                        onChange={(e) => setInstallments(Number(e.target.value))}
+                        className="w-full rounded-md border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-900 px-3 py-2.5 text-xs font-medium text-stone-900 dark:text-white focus:border-brand-gold focus:outline-none"
+                      >
+                        {Array.from({ length: 12 }, (_, idx) => idx + 1)
+                          .filter((n) => n === 1 || baseTotal / n >= 20)
+                          .map((n) => {
+                            const calc = calculateCardInstallment(baseTotal, n);
+                            return (
+                              <option key={n} value={n}>
+                                {n}x de R$ {calc.installmentValue.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}{" "}
+                                {calc.interestFree
+                                  ? "(sem juros)"
+                                  : `(com juros • total R$ ${calc.totalWithInterest.toLocaleString("pt-BR", { minimumFractionDigits: 2 })})`}
+                              </option>
+                            );
+                          })}
+                      </select>
+                    </div>
+
+                    <p className="text-[11px] text-stone-500 leading-relaxed">
+                      Ao clicar em <strong>Pagar</strong>, abriremos a página criptografada do <strong>Asaas</strong> já configurada com suas parcelas escolhidas.
                     </p>
                   </div>
                 )}
