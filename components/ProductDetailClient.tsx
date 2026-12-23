@@ -99,6 +99,71 @@ export default function ProductDetailClient({
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
+  // Simulador de Frete & Prazo por CEP direto na página do produto
+  const [pdpCep, setPdpCep] = useState("");
+  const [pdpShippingLoading, setPdpShippingLoading] = useState(false);
+  const [pdpShippingError, setPdpShippingError] = useState<string | null>(null);
+  const [pdpShippingOptions, setPdpShippingOptions] = useState<
+    { id: string; name: string; price: number; deliveryTime: string }[]
+  >([]);
+
+  const handleCalculatePdpShipping = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const digits = pdpCep.replace(/\D/g, "");
+    if (digits.length !== 8) {
+      setPdpShippingError("Informe um CEP válido com 8 dígitos.");
+      return;
+    }
+    setPdpShippingLoading(true);
+    setPdpShippingError(null);
+    try {
+      const res = await fetch("/api/shipping", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          zipcode: digits,
+          items: [{ productId: product.id, quantity }],
+          amount: finalPrice * quantity,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Não foi possível consultar o prazo.");
+      setPdpShippingOptions(Array.isArray(data) ? data.slice(0, 3) : []);
+    } catch (err: any) {
+      setPdpShippingError(err?.message || "Erro ao consultar prazo para este CEP.");
+      setPdpShippingOptions([]);
+    } finally {
+      setPdpShippingLoading(false);
+    }
+  };
+
+  // Detecta material específico desta peça (evita misturar Prata 925 com Banho Ouro 18k)
+  const productMaterialInfo = useMemo(() => {
+    const raw = `${product.name} ${product.description}`
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    if (raw.includes("prata 925") || raw.includes("prata925")) {
+      return {
+        base: "Prata 925 Legítima (92,5% prata pura)",
+        finish: raw.includes("rodio") ? "Prata 925 com acabamento em Ródio" : "Prata 925 Polida",
+        warrantyShort: "Autenticidade da Prata 925",
+      };
+    }
+    if (raw.includes("rodio")) {
+      return {
+        base: "Semijoia Hipoalergênica (Níquel-Free)",
+        finish: "Banho de Ródio Nobre + camada de paládio",
+        warrantyShort: "1 ano no banho de Ródio Nobre",
+      };
+    }
+    return {
+      base: "Semijoia Hipoalergênica (Níquel-Free)",
+      finish: "Banho de Ouro 18k (5 a 10 milésimos) + paládio",
+      warrantyShort: "1 ano no banho de Ouro 18k",
+    };
+  }, [product.name, product.description]);
+
   // Agrupamento de variantes por tipo (ex: "Banho", "Tamanho")
   const variantGroups = useMemo(() => {
     const groups: Record<string, typeof product.variants> = {};
@@ -307,7 +372,7 @@ export default function ProductDetailClient({
   }));
 
   return (
-    <div className="min-h-screen bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100">
+    <div className="min-h-screen bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 pb-24 lg:pb-0">
       {/* Top Bar de Frete Grátis e Cupom */}
       <div className="bg-stone-950 text-stone-100 text-[11px] py-2 px-4 text-center tracking-wide">
         <span>
@@ -615,19 +680,74 @@ export default function ProductDetailClient({
                 className="flex-1 h-12 rounded-md bg-stone-950 text-white dark:bg-white dark:text-stone-950 text-xs font-bold uppercase tracking-widest hover:bg-brand-gold dark:hover:bg-brand-gold dark:hover:text-white transition-all inline-flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-sm"
               >
                 <ShoppingBag className="h-4 w-4" />
-                {product.stock <= 0 ? "PEÇA ESGOTADA" : "GARANTIR ESTA PEÇA"}
+                {product.stock <= 0 ? "PEÇA ESGOTADA" : "ADICIONAR À SACOLA"}
               </button>
             </div>
 
-            {/* Botão WhatsApp Contextual */}
+            {/* Simulador de Frete e Prazo por CEP */}
+            <div className="mt-4 rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900/40 p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-stone-900 dark:text-white inline-flex items-center gap-1.5">
+                  <Truck className="h-4 w-4 text-brand-gold" />
+                  Consulte frete e prazo de entrega
+                </span>
+                <span className="text-[10px] text-stone-400">Envio de Brasília/DF em 24h úteis</span>
+              </div>
+              <form onSubmit={handleCalculatePdpShipping} className="flex gap-2">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={9}
+                  placeholder="Digite seu CEP (ex: 70040-010)"
+                  value={pdpCep}
+                  onChange={(e) => {
+                    const d = e.target.value.replace(/\D/g, "").slice(0, 8);
+                    setPdpCep(d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d);
+                    setPdpShippingError(null);
+                  }}
+                  className="flex-1 h-9 rounded-md border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 px-3 text-xs focus:outline-none focus:border-brand-gold"
+                />
+                <button
+                  type="submit"
+                  disabled={pdpShippingLoading}
+                  className="h-9 px-4 rounded-md bg-stone-900 text-white text-[11px] font-semibold hover:bg-brand-gold transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {pdpShippingLoading ? "Calculando..." : "Calcular"}
+                </button>
+              </form>
+              {pdpShippingError && (
+                <p className="text-[11px] text-red-600">{pdpShippingError}</p>
+              )}
+              {pdpShippingOptions.length > 0 && (
+                <div className="pt-1 space-y-1.5">
+                  {pdpShippingOptions.map((opt) => (
+                    <div
+                      key={opt.id}
+                      className="flex items-center justify-between rounded bg-stone-50 dark:bg-stone-950/60 px-3 py-1.5 text-[11px]"
+                    >
+                      <span className="text-stone-700 dark:text-stone-300">
+                        <strong>{opt.name}</strong> • {opt.deliveryTime}
+                      </span>
+                      <span className={`font-bold ${opt.price === 0 ? "text-emerald-600" : "text-stone-900 dark:text-white"}`}>
+                        {opt.price === 0
+                          ? "Grátis"
+                          : `R$ ${opt.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Botão WhatsApp Contextual (apoio consultivo discreto) */}
             <a
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 h-11 w-full rounded-md border border-emerald-600/40 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 text-xs font-semibold hover:bg-emerald-600 hover:text-white transition-colors inline-flex items-center justify-center gap-2"
+              className="mt-3 h-10 w-full rounded-md border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/40 text-stone-700 dark:text-stone-300 text-xs font-medium hover:border-emerald-600 hover:text-emerald-700 transition-colors inline-flex items-center justify-center gap-2"
             >
-              <MessageCircle className="h-4 w-4" />
-              Tirar dúvida ou comprar pelo WhatsApp
+              <MessageCircle className="h-4 w-4 text-emerald-600" />
+              Falar com uma consultora no WhatsApp
             </a>
 
             {/* Descrição */}
@@ -638,6 +758,41 @@ export default function ProductDetailClient({
               <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-400">
                 {product.description}
               </p>
+            </div>
+
+            {/* Ficha Técnica Visual da Peça */}
+            <div className="mt-6 rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900/40 overflow-hidden">
+              <div className="px-4 py-2.5 bg-stone-100/70 dark:bg-stone-900 border-b border-stone-200/70 dark:border-stone-800">
+                <h2 className="text-[11px] font-bold uppercase tracking-wider text-stone-800 dark:text-stone-200">
+                  Ficha Técnica da Peça
+                </h2>
+              </div>
+              <dl className="divide-y divide-stone-100 dark:divide-stone-800/70 text-xs">
+                <div className="grid grid-cols-3 px-4 py-2.5 gap-2">
+                  <dt className="text-stone-500">Material base</dt>
+                  <dd className="col-span-2 font-medium text-stone-900 dark:text-stone-100">{productMaterialInfo.base}</dd>
+                </div>
+                <div className="grid grid-cols-3 px-4 py-2.5 gap-2">
+                  <dt className="text-stone-500">Acabamento</dt>
+                  <dd className="col-span-2 font-medium text-stone-900 dark:text-stone-100">{productMaterialInfo.finish}</dd>
+                </div>
+                <div className="grid grid-cols-3 px-4 py-2.5 gap-2">
+                  <dt className="text-stone-500">Alergia / Níquel</dt>
+                  <dd className="col-span-2 font-medium text-stone-900 dark:text-stone-100">100% livre de níquel (hipoalergênica)</dd>
+                </div>
+                <div className="grid grid-cols-3 px-4 py-2.5 gap-2">
+                  <dt className="text-stone-500">Código SKU</dt>
+                  <dd className="col-span-2 font-mono text-stone-800 dark:text-stone-200">{product.sku}</dd>
+                </div>
+                <div className="grid grid-cols-3 px-4 py-2.5 gap-2">
+                  <dt className="text-stone-500">Garantia</dt>
+                  <dd className="col-span-2 font-medium text-stone-900 dark:text-stone-100">1 ano com Certificado de Garantia</dd>
+                </div>
+                <div className="grid grid-cols-3 px-4 py-2.5 gap-2">
+                  <dt className="text-stone-500">Envio &amp; Embalagem</dt>
+                  <dd className="col-span-2 font-medium text-stone-900 dark:text-stone-100">Brasília/DF (postagem em 24h úteis) • Embalagem Especial FEMMI</dd>
+                </div>
+              </dl>
             </div>
 
             {/* Botão Guia de Medidas (sempre acessível) */}
@@ -700,13 +855,13 @@ export default function ProductDetailClient({
               </AnimatePresence>
             </div>
 
-            {/* Selos de Confiança */}
+            {/* Selos de Confiança (alinhados ao material real da peça e ao CDC) */}
             <div className="mt-6 grid grid-cols-2 gap-3 text-xs">
               <div className="flex items-start gap-2.5 rounded-lg bg-white dark:bg-stone-900/40 p-3 border border-stone-200/60 dark:border-stone-800">
                 <ShieldCheck className="h-4 w-4 text-brand-gold shrink-0 mt-0.5" />
                 <div>
                   <strong className="block text-stone-900 dark:text-white">1 Ano de Garantia</strong>
-                  <span className="text-[11px] text-stone-500">Banho Ouro 18k / Ródio</span>
+                  <span className="text-[11px] text-stone-500">{productMaterialInfo.warrantyShort}</span>
                 </div>
               </div>
               <div className="flex items-start gap-2.5 rounded-lg bg-white dark:bg-stone-900/40 p-3 border border-stone-200/60 dark:border-stone-800">
@@ -719,8 +874,8 @@ export default function ProductDetailClient({
               <div className="flex items-start gap-2.5 rounded-lg bg-white dark:bg-stone-900/40 p-3 border border-stone-200/60 dark:border-stone-800">
                 <RefreshCw className="h-4 w-4 text-brand-gold shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block text-stone-900 dark:text-white">1ª Troca Grátis</strong>
-                  <span className="text-[11px] text-stone-500">Até 7 dias após entrega</span>
+                  <strong className="block text-stone-900 dark:text-white">Devolução e Troca</strong>
+                  <span className="text-[11px] text-stone-500">7 dias CDC • 1ª troca grátis (30d)</span>
                 </div>
               </div>
               <div className="flex items-start gap-2.5 rounded-lg bg-white dark:bg-stone-900/40 p-3 border border-stone-200/60 dark:border-stone-800">
@@ -838,6 +993,27 @@ export default function ProductDetailClient({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* CTA Fixo Inferior no Mobile (evita voltar ao topo após ler ficha técnica) */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-stone-200 dark:border-stone-800 bg-white/95 dark:bg-stone-950/95 backdrop-blur-md px-4 py-3 flex items-center justify-between gap-3 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+        <div className="min-w-0">
+          <span className="block text-sm font-bold text-stone-950 dark:text-white leading-tight">
+            R$ {pixPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+          </span>
+          <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+            no PIX (5% OFF)
+          </span>
+        </div>
+        <button
+          type="button"
+          disabled={product.stock <= 0}
+          onClick={handleAddMainProduct}
+          className="flex-1 max-w-[230px] h-11 rounded-md bg-stone-950 text-white dark:bg-brand-gold dark:text-stone-950 text-xs font-bold uppercase tracking-wider hover:bg-brand-gold transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer"
+        >
+          <ShoppingBag className="h-4 w-4" />
+          {product.stock <= 0 ? "Esgotado" : "Adicionar à sacola"}
+        </button>
+      </div>
 
       {/* Sacola Lateral + Checkout integrados */}
       <CartDrawer

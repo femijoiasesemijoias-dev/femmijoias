@@ -145,26 +145,32 @@ export default function ProductReviews({
           <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-light text-stone-950 dark:text-white">
             Avaliações de Clientes
           </h2>
-          <div className="mt-2 flex items-center gap-2">
-            <div className="flex items-center gap-0.5 text-brand-gold">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <Star
-                  key={star}
-                  className={`h-4 w-4 ${
-                    star <= Math.round(averageRating)
-                      ? "fill-brand-gold text-brand-gold"
-                      : "text-stone-300 dark:text-stone-700"
-                  }`}
-                />
-              ))}
+          {totalCount > 0 ? (
+            <div className="mt-2 flex items-center gap-2">
+              <div className="flex items-center gap-0.5 text-brand-gold">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <Star
+                    key={star}
+                    className={`h-4 w-4 ${
+                      star <= Math.round(averageRating)
+                        ? "fill-brand-gold text-brand-gold"
+                        : "text-stone-300 dark:text-stone-700"
+                    }`}
+                  />
+                ))}
+              </div>
+              <span className="text-sm font-bold text-stone-950 dark:text-white">
+                {averageRating.toFixed(1)}
+              </span>
+              <span className="text-xs text-stone-500">
+                ({totalCount} {totalCount === 1 ? "avaliação" : "avaliações"})
+              </span>
             </div>
-            <span className="text-sm font-bold text-stone-950 dark:text-white">
-              {averageRating.toFixed(1)}
-            </span>
-            <span className="text-xs text-stone-500">
-              ({totalCount} {totalCount === 1 ? "avaliação" : "avaliações"})
-            </span>
-          </div>
+          ) : (
+            <p className="mt-2 text-xs text-stone-500">
+              Ainda não há avaliações específicas desta peça — seja a primeira pessoa a avaliar.
+            </p>
+          )}
         </div>
 
         <button

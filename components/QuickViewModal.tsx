@@ -254,7 +254,7 @@ export default function QuickViewModal({
                       onClick={handleAddClick}
                       className="flex-1 inline-flex h-11 items-center justify-center rounded-lg bg-stone-950 text-xs font-bold tracking-wider text-white transition-all hover:bg-brand-gold dark:bg-white dark:text-stone-950 dark:hover:bg-brand-gold dark:hover:text-white gap-2"
                     >
-                      <ShoppingBag className="h-4 w-4" /> GARANTIR PEÇA EXCLUSIVA
+                      <ShoppingBag className="h-4 w-4" /> ADICIONAR À SACOLA
                     </button>
                   </div>
                 ) : (
