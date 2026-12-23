@@ -12,6 +12,7 @@ import AdminCouponsTab from "@/components/AdminCouponsTab";
 import AdminOrdersTab from "@/components/AdminOrdersTab";
 import AdminCustomersTab from "@/components/AdminCustomersTab";
 import AdminReviewsTab from "@/components/AdminReviewsTab";
+import AdminCategoriesTab from "@/components/AdminCategoriesTab";
 import MediaVideo from "@/components/MediaVideo";
 import { 
   Sparkles, 
@@ -39,7 +40,8 @@ import {
   LogOut,
   Power,
   BarChart3,
-  Video
+  Video,
+  FolderTree
 } from "lucide-react";
 
 interface ProductImage {
@@ -93,6 +95,7 @@ export default function AdminPage() {
     | "ai_studio"
     | "orders"
     | "products"
+    | "categories"
     | "banners"
     | "coupons"
     | "customers"
@@ -231,8 +234,22 @@ export default function AdminPage() {
   // Database States
   const [productsList, setProductsList] = useState<Product[]>([]);
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
+  const [categoriesList, setCategoriesList] = useState<Category[]>([]);
   const [bannersList, setBannersList] = useState<Banner[]>([]);
   const [isLoadingBanners, setIsLoadingBanners] = useState(true);
+
+  // Carrega categorias do banco
+  const fetchCategories = async () => {
+    try {
+      const response = await fetch("/api/admin/categories");
+      if (response.ok) {
+        const data = await response.json();
+        setCategoriesList(Array.isArray(data) ? data : []);
+      }
+    } catch (err) {
+      console.error("Erro ao carregar categorias:", err);
+    }
+  };
 
   // Carrega produtos do banco
   const fetchProducts = async () => {
@@ -299,6 +316,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     fetchProducts();
+    fetchCategories();
     fetchBanners();
     fetchSettings();
   }, []);
@@ -694,6 +712,7 @@ export default function AdminPage() {
       // Limpa formulário
       cancelEditing();
       fetchProducts();
+      fetchCategories();
     } catch (err: any) {
       console.error(err);
       setMessage({ type: "error", text: err.message || "Erro interno ao salvar o produto." });
@@ -907,6 +926,7 @@ export default function AdminPage() {
       | "ai_studio"
       | "orders"
       | "products"
+      | "categories"
       | "banners"
       | "coupons"
       | "customers"
@@ -920,6 +940,7 @@ export default function AdminPage() {
     { id: "ai_studio", label: "IA de Vendas", icon: <Sparkles className="h-4 w-4" /> },
     { id: "orders", label: "Pedidos & Envios", icon: <ShoppingBag className="h-4 w-4" /> },
     { id: "products", label: "Produtos", icon: <Package className="h-4 w-4" /> },
+    { id: "categories", label: "Categorias", icon: <FolderTree className="h-4 w-4" /> },
     { id: "banners", label: "Banners", icon: <ImageIcon className="h-4 w-4" /> },
     { id: "coupons", label: "Cupons", icon: <Tag className="h-4 w-4" /> },
     { id: "customers", label: "Clientes & Leads", icon: <Users className="h-4 w-4" /> },
@@ -1375,6 +1396,7 @@ export default function AdminPage() {
                         >
                           {Array.from(
                             new Set([
+                              ...categoriesList.map((c) => c.name),
                               ...DEFAULT_CATEGORIES,
                               ...productsList.map((p) => p.category?.name).filter(Boolean) as string[],
                               ...(categoryName && !DEFAULT_CATEGORIES.includes(categoryName) ? [categoryName] : []),
@@ -2420,6 +2442,14 @@ export default function AdminPage() {
         )}
         {activeTab === "analytics" && <AdminAnalyticsTab />}
         {activeTab === "ai_studio" && <AdminAiStudioTab />}
+        {activeTab === "categories" && (
+          <AdminCategoriesTab
+            onCategoriesChanged={() => {
+              fetchCategories();
+              fetchProducts();
+            }}
+          />
+        )}
         {activeTab === "coupons" && <AdminCouponsTab />}
         {activeTab === "orders" && <AdminOrdersTab />}
         {activeTab === "customers" && <AdminCustomersTab />}
