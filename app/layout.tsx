@@ -51,6 +51,11 @@ export async function generateMetadata(): Promise<Metadata> {
     title: "FEMMI | Semijoias Premium & Prata 925",
     description:
       "Brilhe com leveza e FEMMInilidade. Semijoias em banho de ouro 18k e ródio e joias em Prata 925. De Brasília para todo o Brasil com 5% OFF no PIX.",
+    icons: {
+      icon: [{ url: "/logo-femmi.svg", type: "image/svg+xml" }],
+      shortcut: "/logo-femmi.svg",
+      apple: "/logo-femmi.svg",
+    },
     ...(metaVerification
       ? {
           other: {

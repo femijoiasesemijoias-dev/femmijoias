@@ -217,12 +217,13 @@ export default function InstagramBioClient({
       <main className="mx-auto max-w-3xl px-4 pt-8">
         {/* Perfil / Hero do Link da Bio */}
         <section className="text-center flex flex-col items-center">
-          <div className="h-20 w-20 rounded-full p-[2px] bg-gradient-to-tr from-amber-500 via-brand-gold to-rose-500 shadow-md">
-            <div className="h-full w-full rounded-full bg-stone-950 flex items-center justify-center">
-              <span className="font-serif text-xl font-bold tracking-widest text-brand-gold">
-                F
-              </span>
-            </div>
+          <div className="h-20 w-20 rounded-full p-[2px] bg-gradient-to-tr from-amber-500 via-brand-gold to-rose-500 shadow-md overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo-femmi.svg"
+              alt="Logo FEMMI Joias"
+              className="h-full w-full rounded-full object-cover"
+            />
           </div>
 
           <h1 className="mt-4 font-serif text-2xl sm:text-3xl font-light text-stone-950 dark:text-white">

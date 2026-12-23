@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="femmiBg" cx="50%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#FFF2EC" />
+      <stop offset="100%" stop-color="#FADFD6" />
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="256" r="248" fill="url(#femmiBg)" stroke="#E4C4B7" stroke-width="10" />
+  <text
+    x="256"
+    y="292"
+    text-anchor="middle"
+    fill="#141210"
+    font-family="Georgia, 'Playfair Display', 'Times New Roman', serif"
+    font-size="118"
+    font-weight="500"
+    letter-spacing="4"
+  >FEMMI</text>
+</svg>
