@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { FALLBACK_PRODUCTS, getSiteUrl, getProductPath } from "@/lib/products";
+import { getSiteUrl, getProductPath } from "@/lib/products";
+
+export const dynamic = "force-dynamic";
 
 function escapeXml(value: string): string {
   return value
@@ -11,14 +13,22 @@ function escapeXml(value: string): string {
     .replace(/'/g, "&apos;");
 }
 
-function toAbsoluteUrl(url: string, siteUrl: string): string {
-  if (!url) return `${siteUrl}/ring_gold.png`;
-  if (url.startsWith("http://") || url.startsWith("https://")) return url;
-  return `${siteUrl}${url.startsWith("/") ? url : `/${url}`}`;
+function toMetaImageUrl(img: { id: string; url: string } | undefined, siteUrl: string): string {
+  if (!img?.url) return `${siteUrl}/ring_gold.png`;
+  const raw = img.url.trim();
+  if (raw.startsWith("http://") || raw.startsWith("https://")) return raw;
+  // Converte base64 (data:image/...) para endpoint HTTP real exigido pelo Meta Commerce Manager
+  if (raw.startsWith("data:image/")) {
+    return `${siteUrl}/api/media/product-image/${encodeURIComponent(img.id)}`;
+  }
+  return `${siteUrl}${raw.startsWith("/") ? raw : `/${raw}`}`;
 }
 
 export async function GET() {
-  const siteUrl = getSiteUrl();
+  const rawSiteUrl = getSiteUrl().replace(/\/+$/, "");
+  const siteUrl = rawSiteUrl.includes("://femmijoias.com.br")
+    ? rawSiteUrl.replace("://femmijoias.com.br", "://www.femmijoias.com.br")
+    : rawSiteUrl;
 
   let products: {
     id: string;
@@ -28,22 +38,19 @@ export async function GET() {
     price: number;
     stock: number;
     category?: { name: string } | null;
-    images: { url: string }[];
+    images: { id: string; url: string }[];
   }[] = [];
 
   try {
-    const dbProducts = await prisma.product.findMany({
+    products = await prisma.product.findMany({
       include: {
         category: true,
         images: true,
       },
       orderBy: { createdAt: "desc" },
     });
-
-    products = dbProducts.length > 0 ? dbProducts : FALLBACK_PRODUCTS;
   } catch (error) {
-    console.warn("[/api/catalog/meta] Banco indisponível, usando catálogo de contingência:", error);
-    products = FALLBACK_PRODUCTS;
+    console.warn("[/api/catalog/meta] Falha ao consultar banco:", error);
   }
 
   const itemsXml = products
@@ -51,16 +58,19 @@ export async function GET() {
       const id = escapeXml(product.sku || product.id);
       const title = escapeXml(product.name.slice(0, 150));
       const description = escapeXml(
-        (product.description || "Semijoia premium FEMMI Joias com banho de ouro 18k e 1 ano de garantia.").slice(0, 5000)
+        (
+          product.description ||
+          "Semijoia premium FEMMI Joias com banho de ouro 18k ou Prata 925 e 1 ano de garantia."
+        ).slice(0, 5000)
       );
       const link = escapeXml(`${siteUrl}${getProductPath(product)}`);
-      const primaryImage = toAbsoluteUrl(product.images?.[0]?.url || "/ring_gold.png", siteUrl);
+      const primaryImage = toMetaImageUrl(product.images?.[0], siteUrl);
       const additionalImages = (product.images || [])
         .slice(1, 5)
         .map(
           (img) =>
             `      <g:additional_image_link>${escapeXml(
-              toAbsoluteUrl(img.url, siteUrl)
+              toMetaImageUrl(img, siteUrl)
             )}</g:additional_image_link>`
         )
         .join("\n");
@@ -90,7 +100,7 @@ ${additionalImages ? `${additionalImages}\n` : ""}      <g:condition>new</g:cond
   <channel>
     <title>FEMMI Joias — Catálogo Oficial</title>
     <link>${escapeXml(siteUrl)}</link>
-    <description>Semijoias premium com banho de ouro 18k, ródio nobre e 1 ano de garantia.</description>
+    <description>Semijoias premium em banho de ouro 18k, ródio nobre e Prata 925 com 1 ano de garantia.</description>
 ${itemsXml}
   </channel>
 </rss>`;
@@ -99,7 +109,7 @@ ${itemsXml}
     status: 200,
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600",
+      "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
     },
   });
 }
