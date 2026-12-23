@@ -24,6 +24,8 @@ const dmSans = DM_Sans({
   style: ["normal", "italic"],
 });
 
+export const revalidate = 30;
+
 export async function generateMetadata(): Promise<Metadata> {
   let metaVerification = process.env.NEXT_PUBLIC_META_DOMAIN_VERIFICATION || "";
   if (!metaVerification) {
@@ -33,6 +35,16 @@ export async function generateMetadata(): Promise<Metadata> {
       });
       if (setting?.value) metaVerification = setting.value.trim();
     } catch {}
+  }
+
+  // Normaliza caso o usuário tenha colado content="..." ou a tag <meta> inteira
+  if (metaVerification) {
+    const contentMatch = metaVerification.match(/content=["']([^"']+)["']/i);
+    if (contentMatch?.[1]) {
+      metaVerification = contentMatch[1].trim();
+    } else {
+      metaVerification = metaVerification.replace(/^["']|["']$/g, "").trim();
+    }
   }
 
   return {

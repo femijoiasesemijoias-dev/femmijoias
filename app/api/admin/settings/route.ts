@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
 
 const DEFAULT_SETTINGS: Record<string, string> = {
@@ -58,6 +59,9 @@ export async function POST(req: Request) {
     });
 
     await prisma.$transaction(upsertPromises);
+
+    // Revalida o layout/head imediatamente para atualizar meta tags (ex: verificação Meta)
+    revalidatePath("/", "layout");
 
     return NextResponse.json({
       success: true,
