@@ -234,6 +234,8 @@ export default function AdminPage() {
   // Database States
   const [productsList, setProductsList] = useState<Product[]>([]);
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
+  const [inventoryCategoryFilter, setInventoryCategoryFilter] = useState<string>("TODAS");
+  const [inventorySearch, setInventorySearch] = useState<string>("");
   const [categoriesList, setCategoriesList] = useState<Category[]>([]);
   const [bannersList, setBannersList] = useState<Banner[]>([]);
   const [isLoadingBanners, setIsLoadingBanners] = useState(true);
@@ -251,11 +253,11 @@ export default function AdminPage() {
     }
   };
 
-  // Carrega produtos do banco
+  // Carrega produtos do banco (sem cache para refletir atualizações imediatamente)
   const fetchProducts = async () => {
     setIsLoadingProducts(true);
     try {
-      const response = await fetch("/api/admin/products");
+      const response = await fetch("/api/admin/products", { cache: "no-store" });
       if (response.ok) {
         const data = await response.json();
         setProductsList(data);
@@ -1734,11 +1736,29 @@ export default function AdminPage() {
 
             </div>
 
-            {/* Listagem de Produtos Existentes */}
+            {/* Listagem de Produtos Existentes — Separada por Categoria */}
             <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm dark:border-stone-850 dark:bg-stone-900/40 space-y-6">
-              <h3 className="font-serif text-base font-semibold text-stone-950 dark:text-white flex items-center gap-2">
-                <Layers className="h-4 w-4 text-brand-gold" /> Acervo Cadastrado ({productsList.length} semijoias)
-              </h3>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <h3 className="font-serif text-base font-semibold text-stone-950 dark:text-white flex items-center gap-2">
+                  <Layers className="h-4 w-4 text-brand-gold" /> Acervo Cadastrado ({productsList.length} peças)
+                </h3>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    placeholder="Buscar por nome ou SKU..."
+                    value={inventorySearch}
+                    onChange={(e) => setInventorySearch(e.target.value)}
+                    className="w-full sm:w-64 bg-stone-50 border border-stone-300 px-3 py-1.5 rounded-lg text-xs focus:outline-none focus:border-brand-gold"
+                  />
+                  <button
+                    type="button"
+                    onClick={fetchProducts}
+                    className="shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:border-brand-gold hover:text-brand-gold transition-colors cursor-pointer"
+                  >
+                    Atualizar
+                  </button>
+                </div>
+              </div>
 
               {isLoadingProducts ? (
                 <div className="flex flex-col items-center justify-center py-20 text-stone-400 space-y-2">
@@ -1750,95 +1770,181 @@ export default function AdminPage() {
                   <Package className="h-12 w-12 stroke-[1] mx-auto text-stone-300" />
                   <p className="text-sm">Nenhum produto cadastrado no momento.</p>
                 </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="border-b border-stone-200 dark:border-stone-800 text-[10px] uppercase font-bold text-stone-500 tracking-wider">
-                        <th className="py-3 px-4">Capa</th>
-                        <th className="py-3 px-4">Nome</th>
-                        <th className="py-3 px-4">SKU</th>
-                        <th className="py-3 px-4">Categoria</th>
-                        <th className="py-3 px-4">Galeria</th>
-                        <th className="py-3 px-4 text-right">Preço</th>
-                        <th className="py-3 px-4 text-center">Estoque</th>
-                        <th className="py-3 px-4 text-center">Ações</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100 dark:divide-stone-850 text-xs">
-                      {productsList.map((prod) => (
-                        <tr key={prod.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-950/20">
-                          <td className="py-3 px-4">
-                            <div className="relative h-11 w-11 rounded overflow-hidden bg-stone-100 border border-stone-200 dark:border-stone-800">
-                              {prod.images?.[0]?.url ? (
-                                <Image 
-                                  src={prod.images[0].url} 
-                                  alt={prod.name} 
-                                  fill 
-                                  className="object-cover" 
-                                />
-                              ) : (
-                                <Package className="h-5 w-5 text-stone-400 m-3" />
-                              )}
-                            </div>
-                          </td>
-                          <td className="py-3 px-4 font-semibold text-stone-950 dark:text-white">
-                            {prod.name}
-                          </td>
-                          <td className="py-3 px-4 font-mono text-[10px] text-stone-500">
-                            {prod.sku}
-                          </td>
-                          <td className="py-3 px-4">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-semibold bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-300 uppercase">
-                              {prod.category?.name || "Geral"}
+              ) : (() => {
+                const groupedMap: Record<string, Product[]> = {};
+                const q = inventorySearch.trim().toLowerCase();
+                for (const prod of productsList) {
+                  if (
+                    q &&
+                    !prod.name.toLowerCase().includes(q) &&
+                    !prod.sku.toLowerCase().includes(q)
+                  ) {
+                    continue;
+                  }
+                  const catName = prod.category?.name || "Sem categoria";
+                  if (!groupedMap[catName]) groupedMap[catName] = [];
+                  groupedMap[catName].push(prod);
+                }
+
+                const allCategoryNames = Array.from(
+                  new Set(productsList.map((p) => p.category?.name || "Sem categoria"))
+                ).sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+                const visibleEntries = Object.entries(groupedMap)
+                  .filter(
+                    ([catName]) =>
+                      inventoryCategoryFilter === "TODAS" ||
+                      catName === inventoryCategoryFilter
+                  )
+                  .sort(([a], [b]) => a.localeCompare(b, "pt-BR"));
+
+                return (
+                  <div className="space-y-6">
+                    {/* Abas / Pílulas de filtro rápido por Categoria */}
+                    <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-stone-100">
+                      <button
+                        type="button"
+                        onClick={() => setInventoryCategoryFilter("TODAS")}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                          inventoryCategoryFilter === "TODAS"
+                            ? "bg-stone-950 text-white"
+                            : "bg-stone-100 text-stone-700 hover:bg-brand-gold/15"
+                        }`}
+                      >
+                        Todas ({productsList.length})
+                      </button>
+                      {allCategoryNames.map((catName) => {
+                        const count = productsList.filter(
+                          (p) => (p.category?.name || "Sem categoria") === catName
+                        ).length;
+                        return (
+                          <button
+                            key={catName}
+                            type="button"
+                            onClick={() => setInventoryCategoryFilter(catName)}
+                            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                              inventoryCategoryFilter === catName
+                                ? "bg-stone-950 text-white"
+                                : "bg-stone-100 text-stone-700 hover:bg-brand-gold/15"
+                            }`}
+                          >
+                            {catName} ({count})
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {visibleEntries.length === 0 ? (
+                      <div className="text-center py-12 text-stone-400 text-xs">
+                        Nenhuma peça encontrada com esse filtro.
+                      </div>
+                    ) : (
+                      visibleEntries.map(([catName, catProducts]) => (
+                        <div
+                          key={catName}
+                          className="rounded-xl border border-stone-200/80 overflow-hidden"
+                        >
+                          <div className="bg-[#f3efe9] px-4 py-2.5 flex items-center justify-between border-b border-stone-200/70">
+                            <span className="text-xs font-bold uppercase tracking-wider text-stone-900">
+                              {catName}
                             </span>
-                          </td>
-                          <td className="py-3 px-4 text-stone-500 text-center font-medium">
-                            <div className="flex flex-col items-center gap-1">
-                              <span>{prod.images ? prod.images.length : 0} fotos</span>
-                              {prod.videoUrl && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-brand-gold/15 text-brand-gold px-2 py-0.5 text-[9px] font-bold uppercase">
-                                  <Video className="h-2.5 w-2.5" /> + Vídeo
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="py-3 px-4 text-right font-bold text-stone-950 dark:text-white">
-                            R$ {prod.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-                          </td>
-                          <td className="py-3 px-4 text-center">
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${
-                              prod.stock > 2 
-                                ? "text-emerald-500 bg-emerald-500/10" 
-                                : prod.stock > 0 
-                                  ? "text-amber-500 bg-amber-500/10" 
-                                  : "text-red-500 bg-red-500/10"
-                            }`}>
-                              {prod.stock} un
+                            <span className="text-[11px] font-semibold text-stone-500">
+                              {catProducts.length}{" "}
+                              {catProducts.length === 1 ? "peça" : "peças"}
                             </span>
-                          </td>
-                          <td className="py-3 px-4 text-center">
-                            <button
-                              onClick={() => startEditingProduct(prod)}
-                              className="p-1.5 border border-stone-200 hover:border-brand-gold hover:text-brand-gold rounded-full dark:border-stone-800 transition-colors cursor-pointer text-stone-400 mr-2"
-                              title="Editar Semijoia"
-                            >
-                              <Edit3 className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteProduct(prod.id)}
-                              className="p-1.5 border border-stone-200 hover:border-red-500 hover:text-red-500 rounded-full dark:border-stone-800 transition-colors cursor-pointer text-stone-400"
-                              title="Excluir Semijoia"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                          </div>
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                              <thead>
+                                <tr className="border-b border-stone-200 text-[10px] uppercase font-bold text-stone-500 tracking-wider bg-stone-50/50">
+                                  <th className="py-2.5 px-4">Capa</th>
+                                  <th className="py-2.5 px-4">Nome</th>
+                                  <th className="py-2.5 px-4">SKU</th>
+                                  <th className="py-2.5 px-4 text-center">Galeria</th>
+                                  <th className="py-2.5 px-4 text-right">Preço</th>
+                                  <th className="py-2.5 px-4 text-center">Estoque</th>
+                                  <th className="py-2.5 px-4 text-center">Ações</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-stone-100 text-xs">
+                                {catProducts.map((prod) => (
+                                  <tr key={prod.id} className="hover:bg-stone-50/70">
+                                    <td className="py-2.5 px-4">
+                                      <div className="relative h-11 w-11 rounded overflow-hidden bg-stone-100 border border-stone-200">
+                                        {prod.images?.[0]?.url ? (
+                                          <Image
+                                            src={prod.images[0].url}
+                                            alt={prod.name}
+                                            fill
+                                            sizes="44px"
+                                            className="object-cover"
+                                          />
+                                        ) : (
+                                          <Package className="h-5 w-5 text-stone-400 m-3" />
+                                        )}
+                                      </div>
+                                    </td>
+                                    <td className="py-2.5 px-4 font-semibold text-stone-950 max-w-md">
+                                      {prod.name}
+                                    </td>
+                                    <td className="py-2.5 px-4 font-mono text-[10px] text-stone-500">
+                                      {prod.sku}
+                                    </td>
+                                    <td className="py-2.5 px-4 text-stone-500 text-center font-medium">
+                                      <div className="flex flex-col items-center gap-1">
+                                        <span>{prod.images ? prod.images.length : 0} fotos</span>
+                                        {prod.videoUrl && (
+                                          <span className="inline-flex items-center gap-1 rounded-full bg-brand-gold/15 text-brand-gold px-2 py-0.5 text-[9px] font-bold uppercase">
+                                            <Video className="h-2.5 w-2.5" /> + Vídeo
+                                          </span>
+                                        )}
+                                      </div>
+                                    </td>
+                                    <td className="py-2.5 px-4 text-right font-bold text-stone-950 whitespace-nowrap">
+                                      R$ {prod.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                                    </td>
+                                    <td className="py-2.5 px-4 text-center">
+                                      <span
+                                        className={`px-2 py-0.5 rounded text-[10px] font-medium ${
+                                          prod.stock > 2
+                                            ? "text-emerald-600 bg-emerald-500/10"
+                                            : prod.stock > 0
+                                            ? "text-amber-600 bg-amber-500/10"
+                                            : "text-red-600 bg-red-500/10"
+                                        }`}
+                                      >
+                                        {prod.stock} un
+                                      </span>
+                                    </td>
+                                    <td className="py-2.5 px-4 text-center whitespace-nowrap">
+                                      <button
+                                        type="button"
+                                        onClick={() => startEditingProduct(prod)}
+                                        className="p-1.5 border border-stone-200 hover:border-brand-gold hover:text-brand-gold rounded-full transition-colors cursor-pointer text-stone-500 mr-1.5"
+                                        title="Editar Semijoia"
+                                      >
+                                        <Edit3 className="h-3.5 w-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteProduct(prod.id)}
+                                        className="p-1.5 border border-stone-200 hover:border-red-500 hover:text-red-500 rounded-full transition-colors cursor-pointer text-stone-500"
+                                        title="Excluir Semijoia"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
         )}
