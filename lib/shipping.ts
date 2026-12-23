@@ -60,7 +60,10 @@ export async function calculateSuperFrete(
   destinationZipcode: string,
   products: ShippingProduct[]
 ): Promise<ShippingOption[]> {
-  const token = process.env.SUPERFRETE_TOKEN?.trim();
+  const token = (process.env.SUPERFRETE_TOKEN || "")
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/^Bearer\s+/i, "");
   if (!token) return [];
 
   const baseUrl =
@@ -136,7 +139,10 @@ export async function calculateShipping(
   destinationZipcode: string,
   products: ShippingProduct[]
 ): Promise<ShippingOption[]> {
-  const token = process.env.MELHOR_ENVIO_TOKEN?.trim();
+  const token = (process.env.MELHOR_ENVIO_TOKEN || "")
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/^Bearer\s+/i, "");
   if (!token) return [];
 
   const baseUrl =
@@ -150,13 +156,17 @@ export async function calculateShipping(
   const payload = {
     from: { postal_code: getStoreZipcode() },
     to: { postal_code: cleanZip },
-    package: pkg,
+    package: {
+      height: Math.max(2, Math.round(pkg.height)),
+      width: Math.max(11, Math.round(pkg.width)),
+      length: Math.max(16, Math.round(pkg.length)),
+      weight: Math.max(0.1, Number(pkg.weight)),
+    },
     options: {
-      insurance_value: 0,
+      insurance_value: 50,
       receipt: false,
       own_hand: false,
     },
-    services: "1,2,17", // PAC, SEDEX e Mini Envios
   };
 
   const controller = new AbortController();
