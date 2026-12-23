@@ -1474,7 +1474,7 @@ export default function AdminPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span className="text-xs font-semibold text-stone-800 dark:text-stone-200 block">
-                          Peso e Dimensões da Embalagem (Frete SuperFrete &amp; Melhor Envio)
+                          Peso e Dimensões da Embalagem
                         </span>
                         <span className="text-[10px] text-stone-500">
                           Usado na cotação real de Mini Envios, PAC e SEDEX no checkout.
@@ -1496,14 +1496,14 @@ export default function AdminPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            setWeightGrams("150");
+                            setWeightGrams("200");
                             setHeightCm("4");
                             setWidthCm("15");
                             setLengthCm("20");
                           }}
                           className="rounded border border-stone-300 bg-white px-2 py-1 text-[10px] font-semibold text-stone-600 hover:border-brand-gold hover:text-brand-gold transition-colors cursor-pointer"
                         >
-                          Caixa Média (150g)
+                          Caixa Média (200g)
                         </button>
                       </div>
                     </div>

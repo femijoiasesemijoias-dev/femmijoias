@@ -40,9 +40,9 @@ export async function GET() {
   }
 
   try {
-    // Busca os últimos 8 posts (imagens e carrosséis) do perfil
+    // Busca os últimos 12 posts (fotos, carrosséis e Reels) do perfil
     const fields = "id,media_type,media_url,thumbnail_url,caption,permalink,timestamp";
-    const url = `https://graph.instagram.com/me/media?fields=${fields}&limit=8&access_token=${INSTAGRAM_TOKEN}`;
+    const url = `https://graph.instagram.com/me/media?fields=${fields}&limit=12&access_token=${INSTAGRAM_TOKEN}`;
 
     const response = await fetch(url, {
       next: { revalidate: 3600 }, // Cache ISR do Next.js — 1 hora
@@ -74,10 +74,15 @@ export async function GET() {
     const data = await response.json();
     const allPosts: InstagramPost[] = data.data ?? [];
 
-    // Filtra apenas imagens e carrosséis (exclui vídeos puros que não têm thumbnail elegante)
-    const posts = allPosts.filter(
-      (p) => p.media_type === "IMAGE" || p.media_type === "CAROUSEL_ALBUM"
-    );
+    // Aceita fotos, carrosséis e Reels/vídeos que possuam thumbnail_url
+    const posts = allPosts
+      .filter(
+        (p) =>
+          p.media_type === "IMAGE" ||
+          p.media_type === "CAROUSEL_ALBUM" ||
+          (p.media_type === "VIDEO" && Boolean(p.thumbnail_url))
+      )
+      .slice(0, 6);
 
     return NextResponse.json({ posts, configured: true });
   } catch (error) {

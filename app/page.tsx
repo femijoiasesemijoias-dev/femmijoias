@@ -551,11 +551,8 @@ export default function Home() {
 
       {/* Hero Section: Banner Hero Animado Rotativo (ou Boas-vindas Editorial se ainda não houver banners) */}
       {activeBanners.length === 0 && !loadingBanners && (
-        <section className="bg-[#f4ede3]/60 dark:bg-stone-950 py-16 md:py-24 border-b border-stone-200/60 dark:border-stone-900">
+        <section className="bg-[#f4ede3]/60 dark:bg-stone-950 py-14 md:py-20 border-b border-stone-200/60 dark:border-stone-900">
           <div className="mx-auto max-w-4xl px-4 text-center">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-widest uppercase text-brand-gold mb-3">
-              <Sparkles className="h-4 w-4" /> Prata 925 • Banho Ouro 18k • Ródio Nobre
-            </span>
             <h1 className="font-serif text-3xl sm:text-5xl font-light text-stone-950 dark:text-white leading-tight">
               Brilhe com leveza e <span className="font-semibold italic text-brand-gold">FEMMInilidade</span>
             </h1>
@@ -581,97 +578,96 @@ export default function Home() {
       )}
 
       {activeBanners.length > 0 && (
-        <section className="relative overflow-hidden bg-stone-50 py-12 md:py-20 lg:py-24 border-b border-stone-200/40 dark:bg-stone-950 dark:border-stone-900">
-          <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8 relative h-[500px] md:h-[460px] flex items-center">
-            
+        <section className="relative overflow-hidden bg-[#fbf8f3] py-10 md:py-14 lg:py-16 border-b border-stone-200/50 dark:bg-stone-950 dark:border-stone-900">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative">
             <AnimatePresence mode="wait">
-              <motion.div 
+              <motion.div
                 key={currentSlide}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.8 }}
-              className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center w-full absolute inset-x-4 sm:inset-x-6 lg:inset-x-8"
-            >
-              {/* Texto do Slide */}
-              <div className="flex flex-col justify-center text-center lg:text-left pr-4">
-                <motion.span 
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.15 }}
-                  className="text-xs font-semibold tracking-widest uppercase text-brand-gold mb-3 flex items-center justify-center lg:justify-start gap-2"
-                >
-                  <Sparkles className="h-4 w-4" /> Prata 925 • Banho Ouro 18k • Ródio Nobre
-                </motion.span>
-                <motion.h1 
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.25 }}
-                  className="font-serif text-3xl font-light leading-tight tracking-tight text-stone-950 sm:text-4xl md:text-5xl dark:text-white"
-                >
-                  {activeBanners[currentSlide].title.split(" ").map((word, idx) => {
-                    const isLast = idx === activeBanners[currentSlide].title.split(" ").length - 1;
-                    const isSecondLast = idx === activeBanners[currentSlide].title.split(" ").length - 2;
-                    if (isLast || isSecondLast) {
-                      return <span key={idx} className="font-semibold italic text-brand-gold"> {word}</span>;
-                    }
-                    return <span key={idx}> {word}</span>;
-                  })}
-                </motion.h1>
-                <motion.p 
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.35 }}
-                  className="mt-6 max-w-lg mx-auto lg:mx-0 text-xs md:text-sm leading-relaxed text-stone-600 dark:text-stone-400"
-                >
-                  {activeBanners[currentSlide].subtitle}
-                </motion.p>
-                <motion.div 
-                  initial={{ opacity: 0, y: 25 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.45 }}
-                  className="mt-8 flex flex-col sm:flex-row justify-center lg:justify-start gap-4"
-                >
-                  <a 
-                    href={activeBanners[currentSlide].linkUrl || "#destaques"} 
-                    className="inline-flex h-12 items-center justify-center rounded-sm bg-stone-950 px-8 text-xs font-bold tracking-wider text-white transition-all hover:bg-brand-gold shadow-md hover:shadow-lg dark:bg-white dark:text-stone-950 dark:hover:bg-brand-gold dark:hover:text-white"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.6 }}
+                className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12 lg:items-center w-full"
+              >
+                {/* Texto do Slide */}
+                <div className="lg:col-span-5 flex flex-col justify-center text-center lg:text-left">
+                  <motion.h1
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.15 }}
+                    className="font-serif text-3xl font-light leading-[1.15] tracking-tight text-stone-950 sm:text-4xl lg:text-[2.75rem] dark:text-white"
                   >
-                    ADQUIRIR PEÇA EXCLUSIVA
-                  </a>
-                </motion.div>
-              </div>
-
-              {/* Mídia do Slide (Vídeo ou Imagem) */}
-              <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-                <motion.div 
-                  initial={{ opacity: 0, scale: 0.97 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.6 }}
-                  className="aspect-[16/10] lg:aspect-[4/3] overflow-hidden rounded-xl bg-stone-200 shadow-2xl relative border border-stone-200/50 dark:border-stone-800/50"
-                >
-                  {activeBanners[currentSlide].videoUrl ? (
-                    <MediaVideo
-                      url={activeBanners[currentSlide].videoUrl!}
-                      poster={activeBanners[currentSlide].imageUrl || undefined}
-                      mode="banner"
-                      title={activeBanners[currentSlide].title}
-                    />
-                  ) : (
-                    <>
-                      <Image 
-                        src={activeBanners[currentSlide].imageUrl}
-                        alt={activeBanners[currentSlide].title}
-                        fill
-                        className="object-cover object-center"
-                        priority
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent" />
-                    </>
+                    {activeBanners[currentSlide].title.split(" ").map((word, idx) => {
+                      const words = activeBanners[currentSlide].title.split(" ");
+                      const isLast = idx === words.length - 1;
+                      const isSecondLast = idx === words.length - 2;
+                      if (isLast || isSecondLast) {
+                        return (
+                          <span key={idx} className="font-semibold italic text-brand-gold">
+                            {" "}
+                            {word}
+                          </span>
+                        );
+                      }
+                      return <span key={idx}> {word}</span>;
+                    })}
+                  </motion.h1>
+                  {activeBanners[currentSlide].subtitle && (
+                    <motion.p
+                      initial={{ opacity: 0, y: 16 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.25 }}
+                      className="mt-5 max-w-md mx-auto lg:mx-0 text-xs sm:text-sm leading-relaxed text-stone-600 dark:text-stone-400"
+                    >
+                      {activeBanners[currentSlide].subtitle}
+                    </motion.p>
                   )}
-                </motion.div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.35 }}
+                    className="mt-7 flex flex-col sm:flex-row justify-center lg:justify-start gap-3"
+                  >
+                    <a
+                      href={activeBanners[currentSlide].linkUrl || "#destaques"}
+                      className="inline-flex h-11 items-center justify-center rounded-sm bg-stone-950 px-7 text-[11px] font-bold tracking-widest uppercase text-white transition-all hover:bg-brand-gold shadow-sm hover:shadow-md dark:bg-white dark:text-stone-950 dark:hover:bg-brand-gold dark:hover:text-white"
+                    >
+                      Adquirir Peça Exclusiva
+                    </a>
+                  </motion.div>
+                </div>
+
+                {/* Mídia do Slide (Vídeo ou Imagem) — Enquadramento harmonioso acima da dobra */}
+                <div className="lg:col-span-7 relative mx-auto w-full max-w-xl lg:max-w-2xl">
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.98 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.5 }}
+                    className="aspect-[16/10] w-full max-h-[430px] overflow-hidden rounded-2xl bg-stone-200 shadow-lg relative border border-stone-200/70 dark:border-stone-800/60"
+                  >
+                    {activeBanners[currentSlide].videoUrl ? (
+                      <MediaVideo
+                        url={activeBanners[currentSlide].videoUrl!}
+                        poster={activeBanners[currentSlide].imageUrl || undefined}
+                        mode="banner"
+                        title={activeBanners[currentSlide].title}
+                      />
+                    ) : (
+                      <>
+                        <Image
+                          src={activeBanners[currentSlide].imageUrl}
+                          alt={activeBanners[currentSlide].title}
+                          fill
+                          className="object-cover object-center"
+                          priority
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent" />
+                      </>
+                    )}
+                  </motion.div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
 
           {/* Seta Esquerda */}
           {activeBanners.length > 1 && (

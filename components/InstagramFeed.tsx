@@ -1,21 +1,20 @@
 "use client";
 
 /**
- * InstagramFeed — Seção de feed do Instagram integrada com a Graph API
+ * InstagramFeed — Seção discreta e proporcional das últimas publicações do Instagram
  *
- * Busca posts reais do perfil @femmijoias via /api/instagram.
- * Se o token não estiver configurado, renderiza graciosamente com imagens placeholder.
- * Se o token estiver configurado, exibe os últimos 8 posts reais com efeito hover elegante.
+ * Busca os últimos 6 posts reais (fotos, carrosséis e Reels) via /api/instagram.
+ * Layout compacto (6 mini-cards em 1 linha no desktop, 3x2 no mobile).
+ * Sem fotos demo fictícias quando o token ainda não estiver configurado.
  */
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ExternalLink, Heart, ShoppingBag } from "lucide-react";
+import { ExternalLink, Heart, Play, ShoppingBag } from "lucide-react";
 
-// SVG inline do ícone Instagram (lucide-react não tem esse ícone)
-function InstagramIcon({ size = 16, color = "white" }: { size?: number; color?: string }) {
+function InstagramIcon({ size = 15, color = "white" }: { size?: number; color?: string }) {
   return (
     <svg
       width={size}
@@ -45,18 +44,8 @@ interface InstagramPost {
 }
 
 interface InstagramFeedProps {
-  instagramHandle: string; // ex: "@femmijoias"
+  instagramHandle: string; // ex: "@femmijoias.oficial"
 }
-
-// Posts placeholder exibidos enquanto carrega ou quando não configurado
-const PLACEHOLDER_POSTS = [
-  { id: "p1", img: "/hero_jewelry.png",      label: "Estilo & Brilho" },
-  { id: "p2", img: "/ring_gold.png",          label: "Detalhes Únicos" },
-  { id: "p3", img: "/necklace_emerald.png",   label: "Gemas Selecionadas" },
-  { id: "p4", img: "/bracelet_minimal.png",   label: "Combinações Delicadas" },
-  { id: "p5", img: "/earrings_pearl.png",     label: "Pérolas Barrocas" },
-  { id: "p6", img: "/hero_jewelry.png",       label: "Joias Autorais" },
-];
 
 export default function InstagramFeed({ instagramHandle }: InstagramFeedProps) {
   const [posts, setPosts] = useState<InstagramPost[]>([]);
@@ -70,14 +59,14 @@ export default function InstagramFeed({ instagramHandle }: InstagramFeedProps) {
   useEffect(() => {
     async function fetchPosts() {
       try {
-        const res = await fetch("/api/instagram", { cache: "force-cache" });
+        const res = await fetch("/api/instagram");
         if (res.ok) {
           const data = await res.json();
           setIsConfigured(data.configured ?? false);
           setPosts(data.posts ?? []);
         }
       } catch {
-        // Falha silenciosa — usa placeholder
+        // Falha silenciosa
       } finally {
         setIsLoading(false);
       }
@@ -86,13 +75,11 @@ export default function InstagramFeed({ instagramHandle }: InstagramFeedProps) {
     fetchPosts();
   }, []);
 
-  // Calcula a legenda truncada para o tooltip de hover
-  function truncateCaption(caption?: string, maxLen = 90) {
+  function truncateCaption(caption?: string, maxLen = 70) {
     if (!caption) return "";
     return caption.length > maxLen ? caption.slice(0, maxLen) + "…" : caption;
   }
 
-  // Formata a data do post (ex: "há 3 dias")
   function formatDate(timestamp: string) {
     try {
       const date = new Date(timestamp);
@@ -102,9 +89,9 @@ export default function InstagramFeed({ instagramHandle }: InstagramFeedProps) {
       );
       if (diffDays === 0) return "hoje";
       if (diffDays === 1) return "ontem";
-      if (diffDays < 7) return `há ${diffDays} dias`;
-      if (diffDays < 30) return `há ${Math.floor(diffDays / 7)} semana(s)`;
-      return `há ${Math.floor(diffDays / 30)} mês(es)`;
+      if (diffDays < 7) return `há ${diffDays}d`;
+      if (diffDays < 30) return `há ${Math.floor(diffDays / 7)} sem`;
+      return `há ${Math.floor(diffDays / 30)} m`;
     } catch {
       return "";
     }
@@ -113,221 +100,174 @@ export default function InstagramFeed({ instagramHandle }: InstagramFeedProps) {
   return (
     <section
       id="instagram"
-      className="py-16 bg-stone-50 dark:bg-stone-950 border-t border-stone-200/40 dark:border-stone-800/40"
+      className="py-12 bg-[#fbf8f3] dark:bg-stone-950 border-t border-stone-200/50 dark:border-stone-800/40"
     >
-      <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
-
-        {/* Header da seção */}
-        <div className="mb-10 flex flex-col items-center text-center gap-3">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="flex items-center gap-2"
-          >
-            {/* Ícone Instagram com gradiente */}
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+        {/* Header compacto */}
+        <div className="mb-7 flex flex-col items-center text-center gap-2">
+          <div className="flex items-center gap-2">
             <div
               style={{
                 background:
                   "linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)",
-                borderRadius: "10px",
-                padding: "6px",
+                borderRadius: "8px",
+                padding: "5px",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <InstagramIcon size={16} color="white" />
+              <InstagramIcon size={13} color="white" />
             </div>
-            <span className="text-xs font-semibold tracking-widest uppercase text-brand-gold">
-              Siga-nos no Instagram
+            <span className="text-[11px] font-semibold tracking-widest uppercase text-brand-gold">
+              Últimas do Instagram
             </span>
-          </motion.div>
+          </div>
 
-          <motion.a
+          <a
             href={profileUrl}
             target="_blank"
             rel="noopener noreferrer"
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="font-serif text-2xl font-light text-stone-950 hover:text-brand-gold dark:text-white dark:hover:text-brand-gold transition-colors flex items-center gap-2 group"
+            className="font-serif text-xl sm:text-2xl font-light text-stone-950 hover:text-brand-gold dark:text-white dark:hover:text-brand-gold transition-colors inline-flex items-center gap-1.5 group"
           >
             @{cleanHandle}
             <ExternalLink
-              size={14}
-              className="opacity-0 group-hover:opacity-100 transition-opacity"
+              size={13}
+              className="opacity-40 group-hover:opacity-100 transition-opacity"
             />
-          </motion.a>
+          </a>
 
-          <motion.p
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="text-xs text-stone-500 max-w-sm"
-          >
-            {isConfigured
-              ? "Nossos últimos momentos de brilho — diretamente do nosso perfil"
-              : "Compartilhe seu brilho marcando o nosso perfil oficial"}
-          </motion.p>
+          <p className="text-xs text-stone-500 max-w-sm">
+            {isConfigured && posts.length > 0
+              ? "Acompanhe nossas novidades e provadores reais direto do nosso perfil"
+              : "Acompanhe provadores, novidades e bastidores no nosso perfil oficial"}
+          </p>
         </div>
 
-        {/* Grade de posts */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-          {isLoading
-            ? // Skeleton loading
-              Array.from({ length: 8 }).map((_, i) => (
-                <div
-                  key={`sk-${i}`}
-                  className="aspect-square rounded-lg bg-stone-200 dark:bg-stone-800 animate-pulse"
-                />
-              ))
-            : isConfigured && posts.length > 0
-            ? // Posts reais do Instagram
-              posts.slice(0, 8).map((post, i) => (
+        {/* Grade proporcional e discreta: 6 cards em 1 linha no desktop (3x2 no mobile) */}
+        {isLoading ? (
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={`sk-${i}`}
+                className="aspect-square rounded-lg bg-stone-200/70 dark:bg-stone-800 animate-pulse"
+              />
+            ))}
+          </div>
+        ) : isConfigured && posts.length > 0 ? (
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+            {posts.slice(0, 6).map((post, i) => {
+              const displayImage =
+                post.media_type === "VIDEO"
+                  ? post.thumbnail_url || post.media_url
+                  : post.media_url;
+
+              return (
                 <motion.a
                   key={post.id}
                   href={post.permalink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  initial={{ opacity: 0, scale: 0.95 }}
+                  initial={{ opacity: 0, scale: 0.96 }}
                   whileInView={{ opacity: 1, scale: 1 }}
                   viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: i * 0.06 }}
-                  className="relative aspect-square overflow-hidden rounded-lg group shadow-sm block"
+                  transition={{ duration: 0.35, delay: i * 0.04 }}
+                  className="relative aspect-square overflow-hidden rounded-lg group shadow-xs border border-stone-200/60 dark:border-stone-800 block bg-stone-100"
                   onMouseEnter={() => setHoveredId(post.id)}
                   onMouseLeave={() => setHoveredId(null)}
                 >
-                  {/* Imagem do post */}
                   <Image
-                    src={post.media_url}
-                    alt={truncateCaption(post.caption, 60) || "Post FEMMI Joias"}
+                    src={displayImage}
+                    alt={truncateCaption(post.caption, 50) || "Publicação FEMMI Joias"}
                     fill
-                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                    className="object-cover object-center transition-transform duration-500 group-hover:scale-110"
-                    unoptimized // Necessário para URLs externas do Instagram (CDN deles)
+                    sizes="(max-width: 640px) 33vw, 160px"
+                    className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                    unoptimized
                   />
+
+                  {/* Badge discreto de Vídeo/Reel */}
+                  {post.media_type === "VIDEO" && (
+                    <span className="absolute top-1.5 right-1.5 z-10 h-5 w-5 rounded-full bg-black/60 text-white flex items-center justify-center backdrop-blur-xs">
+                      <Play className="h-2.5 w-2.5 fill-current ml-0.5" />
+                    </span>
+                  )}
 
                   {/* Overlay no hover */}
                   <div
-                    className={`absolute inset-0 transition-all duration-300 flex flex-col items-center justify-center gap-2 px-3 text-center ${
+                    className={`absolute inset-0 transition-all duration-250 flex flex-col items-center justify-center gap-1 px-2 text-center ${
                       hoveredId === post.id
-                        ? "bg-black/60 backdrop-blur-[2px]"
+                        ? "bg-black/60 backdrop-blur-[1px]"
                         : "bg-transparent"
                     }`}
                   >
                     {hoveredId === post.id && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="flex flex-col items-center gap-1.5"
-                      >
-                        <Heart size={20} className="text-white fill-white" />
+                      <>
+                        <Heart size={15} className="text-white fill-white" />
                         {post.caption && (
-                          <p className="text-white text-[10px] leading-snug line-clamp-3">
+                          <p className="text-white text-[9px] leading-snug line-clamp-2">
                             {truncateCaption(post.caption)}
                           </p>
                         )}
-                        <span className="text-[9px] text-stone-300 mt-1">
+                        <span className="text-[8px] text-stone-300">
                           {formatDate(post.timestamp)}
                         </span>
-                      </motion.div>
+                      </>
                     )}
                   </div>
-
-                  {/* Badge de carrossel */}
-                  {post.media_type === "CAROUSEL_ALBUM" && (
-                    <div className="absolute top-2 right-2 bg-black/50 rounded-full p-1">
-                      <svg
-                        width="12"
-                        height="12"
-                        viewBox="0 0 24 24"
-                        fill="white"
-                      >
-                        <path d="M2 6a2 2 0 012-2h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
-                        <path
-                          d="M6 3v3M18 3v3"
-                          stroke="white"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          fill="none"
-                        />
-                      </svg>
-                    </div>
-                  )}
                 </motion.a>
-              ))
-            : // Placeholder (token não configurado ou sem posts)
-              PLACEHOLDER_POSTS.map((item, i) => (
-                <motion.a
-                  key={item.id}
-                  href={profileUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: i * 0.07 }}
-                  className="relative aspect-square overflow-hidden rounded-lg group shadow-sm block"
-                >
-                  <Image
-                    src={item.img}
-                    alt={item.label}
-                    fill
-                    className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <span className="text-white text-xs font-medium">
-                      {item.label}
-                    </span>
-                  </div>
-                </motion.a>
-              ))}
-        </div>
+              );
+            })}
+          </div>
+        ) : (
+          /* Estado elegante sem imagens demo quando INSTAGRAM_ACCESS_TOKEN ainda não foi conectado */
+          <div className="rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white/80 dark:bg-stone-900/40 px-6 py-7 text-center max-w-xl mx-auto">
+            <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+              Veja os provadores reais, novidades e combinações diárias da FEMMI diretamente no nosso Instagram{" "}
+              <a
+                href={profileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-stone-900 dark:text-white hover:text-brand-gold underline underline-offset-2"
+              >
+                @{cleanHandle}
+              </a>
+              .
+            </p>
+          </div>
+        )}
 
-        {/* Botões de ação */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.4, delay: 0.3 }}
-          className="mt-8 flex flex-wrap justify-center gap-3"
-        >
+        {/* Botões de ação compactos */}
+        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
           <Link
             href="/instagram"
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-stone-950 text-white dark:bg-brand-gold text-xs font-semibold hover:bg-brand-gold dark:hover:opacity-90 transition-all duration-200 shadow-sm"
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-stone-950 text-white dark:bg-brand-gold text-[11px] font-semibold hover:bg-brand-gold transition-all shadow-xs"
           >
-            <ShoppingBag size={13} />
+            <ShoppingBag size={12} />
             Compre os Looks do Instagram
           </Link>
           <a
             href={profileUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-stone-300 dark:border-stone-700 text-xs font-medium text-stone-700 dark:text-stone-300 hover:border-brand-gold hover:text-brand-gold dark:hover:border-brand-gold dark:hover:text-brand-gold transition-all duration-200 hover:shadow-sm group"
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-full border border-stone-300 dark:border-stone-700 text-[11px] font-medium text-stone-700 dark:text-stone-300 hover:border-brand-gold hover:text-brand-gold transition-all group"
           >
             <div
               style={{
-                background:
-                  "linear-gradient(45deg, #f09433, #dc2743, #bc1888)",
-                borderRadius: "5px",
+                background: "linear-gradient(45deg, #f09433, #dc2743, #bc1888)",
+                borderRadius: "4px",
                 padding: "2px",
                 display: "flex",
               }}
             >
-              <InstagramIcon size={12} color="white" />
+              <InstagramIcon size={11} color="white" />
             </div>
-            Ver todos os posts
+            Seguir @{cleanHandle}
             <ExternalLink
-              size={11}
+              size={10}
               className="opacity-50 group-hover:opacity-100 transition-opacity"
             />
           </a>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

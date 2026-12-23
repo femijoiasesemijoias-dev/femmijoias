@@ -67,7 +67,7 @@ export default function MediaVideo({
           onClick={toggleMute}
           aria-label={isMuted ? "Ativar som do vídeo" : "Silenciar vídeo"}
           title={isMuted ? "Ativar som" : "Silenciar"}
-          className="absolute bottom-3 right-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/60 hover:bg-black/80 text-white px-3 py-1.5 text-[11px] font-medium backdrop-blur-sm transition-colors cursor-pointer"
+          className="absolute bottom-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/55 hover:bg-black/80 text-white px-3 py-1.5 text-[11px] font-medium backdrop-blur-sm transition-colors cursor-pointer"
         >
           {isMuted ? (
             <>

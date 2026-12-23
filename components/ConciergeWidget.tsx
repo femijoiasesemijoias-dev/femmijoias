@@ -216,7 +216,7 @@ export default function ConciergeWidget() {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+    <div className="fixed bottom-3 right-3 z-50 flex flex-col items-end gap-2.5">
       {/* Janela da Consultora IA */}
       <AnimatePresence>
         {isOpen && (
@@ -415,26 +415,35 @@ export default function ConciergeWidget() {
         )}
       </AnimatePresence>
 
-      {/* Botões flutuantes (WhatsApp VIP + Consultora IA) */}
-      <div className="flex items-center gap-2.5">
+      {/* Dock flutuante compacto e vertical (apenas 40px de largura — não cobre textos da página) */}
+      <div className="flex flex-col items-end gap-2">
         <a
           href={whatsappHref}
           target="_blank"
           rel="noopener noreferrer"
           title="Atendimento VIP no WhatsApp"
           aria-label="Atendimento VIP no WhatsApp"
-          className="h-12 w-12 rounded-full bg-emerald-600 text-white shadow-lg hover:bg-emerald-700 hover:scale-105 transition-all flex items-center justify-center"
+          className="group relative h-10 w-10 rounded-full bg-emerald-600/90 hover:bg-emerald-600 text-white shadow-md hover:shadow-lg hover:scale-105 transition-all flex items-center justify-center backdrop-blur-xs"
         >
-          <MessageCircle className="h-5 w-5" />
+          <MessageCircle className="h-4 w-4" />
+          <span className="pointer-events-none absolute right-12 whitespace-nowrap rounded-full bg-stone-950/90 px-2.5 py-1 text-[10px] font-medium text-white opacity-0 shadow transition-opacity group-hover:opacity-100">
+            WhatsApp VIP
+          </span>
         </a>
 
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="h-12 rounded-full bg-[#161412] text-white border border-brand-gold/40 px-4 shadow-xl hover:bg-brand-gold hover:text-stone-950 transition-all inline-flex items-center gap-2 cursor-pointer"
+          title={isOpen ? "Fechar Consultora FEMMI" : "Consultora FEMMI (IA)"}
+          aria-label={isOpen ? "Fechar Consultora FEMMI" : "Abrir Consultora FEMMI"}
+          className="group relative h-10 w-10 rounded-full bg-[#161412]/90 hover:bg-[#161412] text-white border border-brand-gold/50 shadow-md hover:shadow-lg hover:scale-105 transition-all flex items-center justify-center cursor-pointer backdrop-blur-xs"
         >
-          <Sparkles className="h-4 w-4 text-brand-gold" />
-          <span className="text-xs font-semibold tracking-wide hidden sm:inline">
+          {isOpen ? (
+            <X className="h-4 w-4 text-brand-gold" />
+          ) : (
+            <Sparkles className="h-4 w-4 text-brand-gold" />
+          )}
+          <span className="pointer-events-none absolute right-12 whitespace-nowrap rounded-full bg-stone-950/90 px-2.5 py-1 text-[10px] font-medium text-white opacity-0 shadow transition-opacity group-hover:opacity-100">
             {isOpen ? "Fechar Consultora" : "Consultora FEMMI"}
           </span>
         </button>
