@@ -6,6 +6,7 @@ import {
   getStoreSettingsMap,
   ProductDetailData,
 } from "@/lib/products";
+import { toPublicImageUrl } from "@/lib/product-utils";
 
 export const revalidate = 60;
 
@@ -27,7 +28,10 @@ async function getActiveProducts(): Promise<ProductDetailData[]> {
     });
 
     if (dbProducts.length > 0) {
-      return dbProducts;
+      return dbProducts.map((p) => ({
+        ...p,
+        images: p.images.map((img) => ({ id: img.id, url: toPublicImageUrl(img) })),
+      }));
     }
   } catch (err) {
     console.warn("[/instagram] Banco indisponível, usando fallback:", err);

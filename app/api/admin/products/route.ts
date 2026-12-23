@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { toPublicImageUrl } from "@/lib/product-utils";
 
 export async function GET() {
   try {
@@ -13,7 +14,14 @@ export async function GET() {
         createdAt: "desc"
       }
     });
-    return NextResponse.json(products);
+    const lightweight = products.map((p) => ({
+      ...p,
+      images: p.images.map((img) => ({
+        ...img,
+        url: toPublicImageUrl(img),
+      })),
+    }));
+    return NextResponse.json(lightweight);
   } catch (error) {
     console.error("Erro ao listar produtos:", error);
     return NextResponse.json({ error: "Erro interno ao listar os produtos." }, { status: 500 });
@@ -205,6 +213,19 @@ export async function PUT(req: Request) {
       }
     });
 
+    // Preserva os dados originais de imagens já existentes caso venham como /api/media/product-image/[id]
+    const existingImages = await prisma.productImage.findMany({
+      where: { productId: id },
+    });
+    const existingMap = new Map(existingImages.map((img) => [img.id, img.url]));
+    const resolvedImages = images.map((url: string) => {
+      const m = typeof url === "string" ? url.match(/^\/api\/media\/product-image\/([^/?#]+)$/) : null;
+      if (m?.[1] && existingMap.has(decodeURIComponent(m[1]))) {
+        return existingMap.get(decodeURIComponent(m[1]))!;
+      }
+      return url;
+    });
+
     // Limpa as imagens antigas
     await prisma.productImage.deleteMany({
       where: { productId: id }
@@ -212,7 +233,7 @@ export async function PUT(req: Request) {
 
     // Cria as novas imagens do produto
     await prisma.productImage.createMany({
-      data: images.map(url => ({
+      data: resolvedImages.map((url: string) => ({
         url,
         productId: id
       }))

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { toPublicImageUrl } from "@/lib/product-utils";
 
 const PUBLIC_SETTING_KEYS = new Set([
   "domain",
@@ -67,8 +68,16 @@ export async function GET() {
       }
     }
 
+    const optimizedProducts = products.map((p) => ({
+      ...p,
+      images: p.images.map((img) => ({
+        ...img,
+        url: toPublicImageUrl(img),
+      })),
+    }));
+
     return NextResponse.json({
-      products,
+      products: optimizedProducts,
       categories,
       banners,
       settings,

@@ -1,6 +1,7 @@
 import React from "react";
 import prisma from "@/lib/prisma";
 import HomeClient from "@/components/HomeClient";
+import { toPublicImageUrl } from "@/lib/product-utils";
 
 export const revalidate = 60;
 
@@ -85,7 +86,7 @@ export default async function HomePage() {
         name: p.category.name,
         slug: p.category.slug,
       },
-      images: p.images.map((img) => ({ id: img.id, url: img.url })),
+      images: p.images.map((img) => ({ id: img.id, url: toPublicImageUrl(img) })),
     }));
 
     initialBanners = banners.map((b) => ({

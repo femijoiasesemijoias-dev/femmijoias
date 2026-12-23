@@ -39,3 +39,15 @@ export function getProductPath(product: { id: string; sku?: string | null }): st
   const identifier = product.sku?.trim() || product.id;
   return `/produto/${encodeURIComponent(identifier)}`;
 }
+
+/**
+ * Converte data:image/... salvo no banco em URL HTTP leve e cacheável (/api/media/product-image/[id])
+ * para evitar payloads gigantes no SSR e na API pública da vitrine.
+ */
+export function toPublicImageUrl(img: { id: string; url: string }): string {
+  if (!img?.url) return "/ring_gold.png";
+  if (img.url.startsWith("data:image/")) {
+    return `/api/media/product-image/${encodeURIComponent(img.id)}`;
+  }
+  return img.url;
+}

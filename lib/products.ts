@@ -6,6 +6,7 @@ import {
   MAX_INSTALLMENTS,
   getPixPrice,
   getProductPath,
+  toPublicImageUrl,
 } from "@/lib/product-utils";
 
 export {
@@ -46,7 +47,10 @@ export async function getProductBySlugOrId(
     });
 
     if (product) {
-      return product;
+      return {
+        ...product,
+        images: product.images.map((img) => ({ id: img.id, url: toPublicImageUrl(img) })),
+      };
     }
   } catch (err) {
     console.warn("[lib/products] Falha ao consultar banco, usando fallback:", err);
@@ -79,7 +83,10 @@ export async function getRelatedProducts(
     });
 
     if (products.length > 0) {
-      return products;
+      return products.map((p) => ({
+        ...p,
+        images: p.images.map((img) => ({ id: img.id, url: toPublicImageUrl(img) })),
+      }));
     }
   } catch (err) {
     console.warn("[lib/products] Falha ao buscar relacionados, usando fallback:", err);
@@ -96,8 +103,8 @@ export async function getStoreSettingsMap(): Promise<Record<string, string>> {
     active_coupon: "BEMVINDA10",
     coupon_discount: "10",
     free_shipping_min: String(DEFAULT_FREE_SHIPPING_MIN),
-    contact_email: "contato@femmijoias.com.br",
-    contact_phone: "(11) 99999-9999",
+    contact_email: "femijoiasesemijoias@gmail.com",
+    contact_phone: "6192295814",
   };
 
   try {
