@@ -551,7 +551,7 @@ export default function CartDrawer({
                   </div>
                 )}
                 <div className="flex justify-between text-sm font-bold text-stone-950 dark:text-white border-t border-stone-200/50 pt-2 dark:border-stone-850">
-                  <span>Total (Cartão 6x)</span>
+                  <span>Total (Cartão)</span>
                   <span>R$ {total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</span>
                 </div>
                 <div className="flex justify-between text-xs font-bold text-emerald-600 dark:text-emerald-400">

@@ -216,7 +216,7 @@ export default function ConciergeWidget() {
   };
 
   return (
-    <div className="fixed bottom-3 right-3 z-50 flex flex-col items-end gap-2.5">
+    <div className="fixed bottom-3 right-3 z-30 flex flex-col items-end gap-2.5">
       {/* Janela da Consultora IA */}
       <AnimatePresence>
         {isOpen && (
