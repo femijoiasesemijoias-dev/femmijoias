@@ -97,6 +97,7 @@ export default function ProductDetailClient({
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
+  const [showCareGuide, setShowCareGuide] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Simulador de Frete & Prazo por CEP direto na página do produto
@@ -144,22 +145,31 @@ export default function ProductDetailClient({
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "");
     if (raw.includes("prata 925") || raw.includes("prata925")) {
+      const hasRodio = raw.includes("rodio");
       return {
+        isSilver: true,
         base: "Prata 925 Legítima (92,5% prata pura)",
-        finish: raw.includes("rodio") ? "Prata 925 com acabamento em Ródio" : "Prata 925 Polida",
+        finish: hasRodio ? "Prata 925 com acabamento em Ródio Nobre" : "Prata 925 Polida",
+        note: hasRodio
+          ? "Esta peça tem base em Prata 925 legítima com acabamento em Ródio Nobre (não possui banho de Ouro 18k)."
+          : "Esta peça é produzida em Prata 925 legítima polida e não possui banho de Ouro 18k.",
         warrantyShort: "Autenticidade da Prata 925",
       };
     }
     if (raw.includes("rodio")) {
       return {
+        isSilver: false,
         base: "Semijoia Hipoalergênica (Níquel-Free)",
         finish: "Banho de Ródio Nobre + camada de paládio",
+        note: "Semijoia com banho de Ródio Nobre e camada antialérgica de paládio (100% livre de níquel).",
         warrantyShort: "1 ano no banho de Ródio Nobre",
       };
     }
     return {
+      isSilver: false,
       base: "Semijoia Hipoalergênica (Níquel-Free)",
       finish: "Banho de Ouro 18k (5 a 10 milésimos) + paládio",
+      note: "Semijoia com banho de Ouro 18k de alta espessura e camada antialérgica de paládio (100% livre de níquel).",
       warrantyShort: "1 ano no banho de Ouro 18k",
     };
   }, [product.name, product.description]);
@@ -561,10 +571,10 @@ export default function ProductDetailClient({
 
           {/* Coluna Direita: Compra e CRO */}
           <div className="lg:col-span-5 flex flex-col">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-semibold uppercase tracking-widest text-brand-gold">
                 {product.category?.name || "Semijoias"}
-              </span>
+              </span>{" "}
               <span className="text-[11px] text-stone-400 font-mono">SKU: {product.sku}</span>
             </div>
 
@@ -577,7 +587,7 @@ export default function ProductDetailClient({
               <div className="flex items-baseline gap-3 flex-wrap">
                 <span className="text-3xl font-bold text-stone-950 dark:text-white">
                   R$ {pixPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-                </span>
+                </span>{" "}
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
                   {PIX_DISCOUNT_PERCENT}% OFF no PIX
                 </span>
@@ -588,7 +598,7 @@ export default function ProductDetailClient({
                 <strong className="text-stone-800 dark:text-stone-200">
                   R$ {finalPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                 </strong>{" "}
-                com parcelamento no cartão de crédito
+                com parcelamento no cartão de crédito (consulte parcelas e bandeiras no checkout seguro).
               </p>
 
               {finalPrice >= freeShippingMin && (
@@ -686,12 +696,14 @@ export default function ProductDetailClient({
 
             {/* Simulador de Frete e Prazo por CEP */}
             <div className="mt-4 rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900/40 p-4 space-y-2.5">
-              <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="space-y-1 text-xs">
                 <span className="font-semibold text-stone-900 dark:text-white inline-flex items-center gap-1.5">
                   <Truck className="h-4 w-4 text-brand-gold" />
-                  Consulte frete e prazo de entrega
+                  Consulte frete e prazo total de entrega
                 </span>
-                <span className="text-[10px] text-stone-400">Envio de Brasília/DF em 24h úteis</span>
+                <p className="text-[11px] text-stone-500">
+                  <strong>Postagem (Brasília/DF):</strong> até 24h úteis • <strong>Transporte:</strong> calculado abaixo pelo CEP.
+                </p>
               </div>
               <form onSubmit={handleCalculatePdpShipping} className="flex gap-2">
                 <input
@@ -723,12 +735,12 @@ export default function ProductDetailClient({
                   {pdpShippingOptions.map((opt) => (
                     <div
                       key={opt.id}
-                      className="flex items-center justify-between rounded bg-stone-50 dark:bg-stone-950/60 px-3 py-1.5 text-[11px]"
+                      className="flex items-center justify-between gap-2 rounded bg-stone-50 dark:bg-stone-950/60 px-3 py-2 text-[11px]"
                     >
                       <span className="text-stone-700 dark:text-stone-300">
-                        <strong>{opt.name}</strong> • {opt.deliveryTime}
+                        <strong>{opt.name}</strong> — transporte: {opt.deliveryTime} <span className="text-stone-400">(+ 24h úteis postagem)</span>
                       </span>
-                      <span className={`font-bold ${opt.price === 0 ? "text-emerald-600" : "text-stone-900 dark:text-white"}`}>
+                      <span className={`font-bold shrink-0 ${opt.price === 0 ? "text-emerald-600" : "text-stone-900 dark:text-white"}`}>
                         {opt.price === 0
                           ? "Grátis"
                           : `R$ ${opt.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`}
@@ -793,6 +805,50 @@ export default function ProductDetailClient({
                   <dd className="col-span-2 font-medium text-stone-900 dark:text-stone-100">Brasília/DF (postagem em 24h úteis) • Embalagem Especial FEMMI</dd>
                 </div>
               </dl>
+              <div className="px-4 py-2.5 bg-[#faf7f2] dark:bg-stone-950/50 border-t border-stone-100 dark:border-stone-800 text-[11px] text-stone-600 dark:text-stone-400">
+                {productMaterialInfo.note}
+              </div>
+            </div>
+
+            {/* Acordeão: Como cuidar da sua peça */}
+            <div className="mt-4">
+              <button
+                type="button"
+                onClick={() => setShowCareGuide((prev) => !prev)}
+                className="w-full flex items-center justify-between rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/40 px-4 py-3 text-xs font-semibold text-stone-800 dark:text-stone-200 hover:border-brand-gold transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-brand-gold" />
+                  {productMaterialInfo.isSilver
+                    ? "Como cuidar da sua Prata 925"
+                    : "Como cuidar da sua Semijoia"}
+                </span>
+                <span>{showCareGuide ? "Ocultar" : "Ver cuidados"}</span>
+              </button>
+
+              <AnimatePresence>
+                {showCareGuide && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="mt-2 rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 text-xs text-stone-600 dark:text-stone-400 space-y-2">
+                      <ul className="list-disc pl-4 space-y-1.5">
+                        <li>Evite contato direto com perfumes, cremes hidratantes e sprays — aplique-os antes de colocar a peça.</li>
+                        <li>Retire antes de banho, piscina (cloro), mar ou atividades físicas intensas.</li>
+                        <li>Guarde separadamente na Embalagem Especial FEMMI, em local seco e longe da umidade.</li>
+                        {productMaterialInfo.isSilver ? (
+                          <li>A Prata 925 pode sofrer oxidação natural com o tempo (não é defeito): basta polir suavemente com flanela mágica ou limpa-pratas para devolver o brilho original.</li>
+                        ) : (
+                          <li>Limpe apenas com flanela seca e macia, evitando produtos abrasivos ou álcool.</li>
+                        )}
+                      </ul>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             {/* Botão Guia de Medidas (sempre acessível) */}
@@ -875,7 +931,9 @@ export default function ProductDetailClient({
                 <RefreshCw className="h-4 w-4 text-brand-gold shrink-0 mt-0.5" />
                 <div>
                   <strong className="block text-stone-900 dark:text-white">Devolução e Troca</strong>
-                  <span className="text-[11px] text-stone-500">7 dias CDC • 1ª troca grátis (30d)</span>
+                  <span className="text-[11px] text-stone-500 leading-snug block">
+                    Devolução por arrependimento em até 7 dias corridos (CDC). 1ª troca grátis em até 30 dias corridos.
+                  </span>
                 </div>
               </div>
               <div className="flex items-start gap-2.5 rounded-lg bg-white dark:bg-stone-900/40 p-3 border border-stone-200/60 dark:border-stone-800">

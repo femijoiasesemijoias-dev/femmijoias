@@ -987,7 +987,7 @@ export default function HomeClient({
                       onClick={() => handleOpenQuickView(product)}
                       className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 bg-white/92 backdrop-blur-sm text-stone-900 font-semibold px-3.5 py-1.5 text-[11px] rounded-full inline-flex items-center gap-1.5 shadow-sm opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-250 hover:bg-stone-950 hover:text-white cursor-pointer whitespace-nowrap"
                     >
-                      <Eye className="h-3 w-3" /> Espiar peça
+                      <Eye className="h-3 w-3" /> Ver detalhes
                     </button>
 
                     {/* Floating Wishlist Button */}

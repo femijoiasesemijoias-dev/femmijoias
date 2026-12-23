@@ -143,7 +143,7 @@ export default function ProductReviews({
             Elas Usam • Prova Social
           </span>
           <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-light text-stone-950 dark:text-white">
-            Avaliações de Clientes
+            Avaliações desta Peça
           </h2>
           {totalCount > 0 ? (
             <div className="mt-2 flex items-center gap-2">
