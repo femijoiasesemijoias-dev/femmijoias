@@ -265,7 +265,7 @@ export default function ProductDetailClient({
   };
 
   // Link de WhatsApp contextual
-  const rawPhone = (siteSettings.contact_phone || "11999999999").replace(/\D/g, "");
+  const rawPhone = (siteSettings.contact_phone || "6192295814").replace(/\D/g, "");
   const whatsappNumber = rawPhone.startsWith("55") ? rawPhone : `55${rawPhone}`;
   const productUrl =
     typeof window !== "undefined"

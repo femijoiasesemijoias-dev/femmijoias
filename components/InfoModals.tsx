@@ -7,7 +7,7 @@ import { X, Truck, RefreshCw, ShieldCheck } from "lucide-react";
 interface InfoModalProps {
   isOpen: boolean;
   onClose: () => void;
-  type: "shipping" | "returns" | null;
+  type: "shipping" | "returns" | "warranty" | null;
 }
 
 export default function InfoModals({ isOpen, onClose, type }: InfoModalProps) {
@@ -77,6 +77,35 @@ export default function InfoModals({ isOpen, onClose, type }: InfoModalProps) {
           <ul className="list-disc pl-4 space-y-1">
             <li><strong>PIX:</strong> Estorno em até 24 horas úteis na mesma conta bancária do pagador.</li>
             <li><strong>Cartão de Crédito:</strong> O estorno será solicitado à sua operadora de cartão e poderá aparecer em até duas faturas subsequentes.</li>
+          </ul>
+        </div>
+      )
+    },
+    warranty: {
+      title: "Garantia Técnica, Banho & Cuidados",
+      icon: <ShieldCheck className="h-6 w-6 text-brand-gold" />,
+      body: (
+        <div className="space-y-4 text-xs leading-relaxed text-stone-600 dark:text-stone-400">
+          <p>
+            Todas as peças da <strong>FEMMI Joias</strong> acompanham <strong>Certificado de Garantia de 1 ano</strong> e são desenvolvidas com tecnologia <strong>100% livre de níquel (hipoalergênica)</strong>, segura até para peles sensíveis.
+          </p>
+
+          <h4 className="font-serif font-bold text-stone-900 dark:text-white text-sm mt-4">1. Composição e Espessura do Banho</h4>
+          <ul className="list-disc pl-4 space-y-1">
+            <li><strong>Semijoias Ouro 18k &amp; Ródio Nobre:</strong> base antialérgica com camada intermediária de paládio (níquel-free) + <strong>5 a 10 milésimos</strong> de banho nobre e verniz protetor de alta durabilidade.</li>
+            <li><strong>Joias em Prata 925:</strong> prata de lei legítima (92,5% prata pura), acompanhada de certificado de autenticidade do teor do metal.</li>
+          </ul>
+
+          <h4 className="font-serif font-bold text-stone-900 dark:text-white text-sm mt-4">2. O que a Garantia de 1 Ano Cobre</h4>
+          <ul className="list-disc pl-4 space-y-1">
+            <li>Defeitos de fabricação em fechos, soldas e cravação de zircônias.</li>
+            <li>Desprendimento ou descascamento anormal do banho nobre dentro do prazo de 12 meses.</li>
+          </ul>
+
+          <h4 className="font-serif font-bold text-stone-900 dark:text-white text-sm mt-4">3. O que Não Caracteriza Defeito (Cuidados &amp; Oxidação)</h4>
+          <ul className="list-disc pl-4 space-y-1">
+            <li><strong>Oxidação natural da Prata 925:</strong> o escurecimento superficial da prata é um processo químico natural (não é defeito) e sai facilmente com flanela mágica ou limpa-pratas.</li>
+            <li><strong>Mau uso:</strong> peças quebradas, amassadas, riscadas, arrebentadas ou danificadas por contato direto com perfume, cremes, cloro de piscina, água do mar ou produtos químicos abrasivos.</li>
           </ul>
         </div>
       )

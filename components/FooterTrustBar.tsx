@@ -30,7 +30,7 @@ function InstagramSvg() {
 
 export default function FooterTrustBar({
   instagramHandle,
-  contactPhone = "11999999999",
+  contactPhone = "6192295814",
   domain = "femmijoias.com.br",
 }: FooterTrustBarProps) {
   const cleanHandle = instagramHandle.replace("@", "");

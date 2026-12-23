@@ -47,7 +47,7 @@ export default function ConciergeWidget() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [addedMixMsgId, setAddedMixMsgId] = useState<string | null>(null);
   const [whatsappHref, setWhatsappHref] = useState(
-    "https://wa.me/5511999999999?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20FEMMI%20Joias%20e%20gostaria%20de%20atendimento."
+    "https://wa.me/556192295814?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20FEMMI%20Joias%20e%20gostaria%20de%20atendimento."
   );
 
   const [messages, setMessages] = useState<ChatMessage[]>([
