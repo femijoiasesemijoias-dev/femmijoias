@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, ShoppingBag, ChevronLeft, ChevronRight, Sparkles, ShieldCheck, Heart, ExternalLink } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import ImageZoomMagnifier from "@/components/ImageZoomMagnifier";
 
 interface ProductImage {
   id: string;
@@ -102,7 +103,7 @@ export default function QuickViewModal({
 
             {/* Coluna Esquerda: Galeria de Fotos */}
             <div className="flex flex-col flex-1 min-w-0">
-              {/* Foto Principal */}
+              {/* Foto Principal com Lupa HD no Hover */}
               <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-stone-100 border border-stone-200/50 dark:bg-stone-950/20 dark:border-stone-850 flex-1">
                 <AnimatePresence mode="wait">
                   <motion.div
@@ -111,14 +112,13 @@ export default function QuickViewModal({
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="relative w-full h-full cursor-zoom-in"
-                    onClick={() => setIsLightboxOpen(true)}
+                    className="relative w-full h-full"
                   >
-                    <Image
+                    <ImageZoomMagnifier
                       src={images[activeImageIndex].url}
                       alt={product.name}
-                      fill
-                      className="object-cover object-center"
+                      zoomScale={2.4}
+                      onClick={() => setIsLightboxOpen(true)}
                     />
                   </motion.div>
                 </AnimatePresence>
@@ -127,14 +127,22 @@ export default function QuickViewModal({
                 {images.length > 1 && (
                   <>
                     <button
-                      onClick={handlePrevImage}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/80 dark:bg-stone-900/80 backdrop-blur-sm text-stone-700 dark:text-stone-300 shadow hover:bg-white transition-colors"
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handlePrevImage();
+                      }}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-white/85 dark:bg-stone-900/85 backdrop-blur-sm text-stone-700 dark:text-stone-300 shadow hover:bg-white transition-colors cursor-pointer"
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
                     <button
-                      onClick={handleNextImage}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/80 dark:bg-stone-900/80 backdrop-blur-sm text-stone-700 dark:text-stone-300 shadow hover:bg-white transition-colors"
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleNextImage();
+                      }}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full bg-white/85 dark:bg-stone-900/85 backdrop-blur-sm text-stone-700 dark:text-stone-300 shadow hover:bg-white transition-colors cursor-pointer"
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -189,10 +197,19 @@ export default function QuickViewModal({
                   </span>
                 </div>
 
-                {/* Preço */}
-                <div className="text-2xl font-bold text-stone-950 dark:text-white border-y border-stone-200/50 py-3 dark:border-stone-850/60">
-                  R$ {product.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-                  <span className="text-xs font-light text-stone-500 block mt-1">Ou em até 6x sem juros no cartão</span>
+                {/* Preço (PIX + Parcelamento) */}
+                <div className="border-y border-stone-200/50 py-3 dark:border-stone-850/60">
+                  <div className="flex items-baseline gap-2 flex-wrap">
+                    <span className="text-2xl font-bold text-stone-950 dark:text-white">
+                      R$ {(product.price * 0.95).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                    </span>
+                    <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                      no PIX (5% OFF)
+                    </span>
+                  </div>
+                  <span className="text-xs text-stone-500 block mt-1">
+                    ou R$ {product.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} em até 6x de R$ {(product.price / 6).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} sem juros
+                  </span>
                 </div>
 
                 {/* Descrição */}

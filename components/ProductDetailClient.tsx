@@ -25,6 +25,7 @@ import CartDrawer from "@/components/CartDrawer";
 import CheckoutModal from "@/components/CheckoutModal";
 import ProductReviews from "@/components/ProductReviews";
 import MediaVideo from "@/components/MediaVideo";
+import ImageZoomMagnifier from "@/components/ImageZoomMagnifier";
 import { trackEvent } from "@/analytics/pixel";
 import { trackStoreEvent } from "@/lib/analytics";
 import {
@@ -393,13 +394,11 @@ export default function ProductDetailClient({
                       title={product.name}
                     />
                   ) : (
-                    <Image
+                    <ImageZoomMagnifier
                       src={activeMedia.url}
                       alt={product.name}
-                      fill
-                      priority
-                      sizes="(max-width: 1024px) 100vw, 58vw"
-                      className="object-cover object-center"
+                      zoomScale={2.4}
+                      onClick={() => setIsLightboxOpen(true)}
                     />
                   )}
                 </motion.div>

@@ -329,7 +329,7 @@ export default function AdminPage() {
         const rawDataUrl = reader.result as string;
         const img = new window.Image();
         img.onload = () => {
-          const MAX_DIM = 1400;
+          const MAX_DIM = 1800;
           let { width, height } = img;
           if (width > MAX_DIM || height > MAX_DIM) {
             const ratio = Math.min(MAX_DIM / width, MAX_DIM / height);
@@ -345,8 +345,8 @@ export default function AdminPage() {
             return;
           }
           ctx.drawImage(img, 0, 0, width, height);
-          const compressed = canvas.toDataURL("image/webp", 0.84);
-          resolve(compressed.startsWith("data:image/webp") ? compressed : canvas.toDataURL("image/jpeg", 0.85));
+          const compressed = canvas.toDataURL("image/webp", 0.9);
+          resolve(compressed.startsWith("data:image/webp") ? compressed : canvas.toDataURL("image/jpeg", 0.9));
         };
         img.onerror = () => resolve(rawDataUrl);
         img.src = rawDataUrl;
