@@ -28,6 +28,11 @@ export interface CardChargeResult {
   status: "CONFIRMED" | "PENDING" | "DECLINED";
 }
 
+export interface CardCheckoutResult {
+  paymentId: string;
+  invoiceUrl: string;
+}
+
 export interface AsaasCustomer {
   id: string;
 }
@@ -142,7 +147,7 @@ export async function createPixCharge(
 
   // Busca o QR Code do PIX
   const qrRes = await fetch(`${ASAAS_BASE_URL}/payments/${charge.id}/pixQrCode`, {
-    headers: { "access_token": ASAAS_API_KEY },
+    headers: { access_token: apiKey },
   });
 
   if (!qrRes.ok) {
@@ -156,6 +161,53 @@ export async function createPixCharge(
     pixCopyPaste: qrData.payload ?? "",
     pixQrCode: qrData.encodedImage ?? "",
     expiresAt,
+  };
+}
+
+/**
+ * Gera uma cobrança real de Cartão de Crédito via Checkout Seguro hospedado do Asaas (invoiceUrl).
+ */
+export async function createCardCheckoutCharge(
+  order: { id: string; totalAmount: number },
+  buyerEmail: string,
+  buyerName: string = "Cliente FEMMI",
+  buyerCpf?: string
+): Promise<CardCheckoutResult> {
+  const apiKey = (process.env.ASAAS_API_KEY || "").trim();
+  const customer = await findOrCreateCustomer(buyerEmail, buyerName, buyerCpf);
+
+  const dueDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+  const dueDateStr = dueDate.toISOString().split("T")[0];
+
+  const chargeRes = await fetch(`${ASAAS_BASE_URL}/payments`, {
+    method: "POST",
+    headers: {
+      access_token: apiKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      customer: customer.id,
+      billingType: "CREDIT_CARD",
+      value: Number(order.totalAmount.toFixed(2)),
+      dueDate: dueDateStr,
+      description: `Pedido FEMMI Joias #${order.id.slice(0, 8).toUpperCase()}`,
+      externalReference: order.id,
+    }),
+  });
+
+  if (!chargeRes.ok) {
+    const err = await chargeRes.json().catch(() => ({}));
+    throw new Error(`Asaas: Erro ao criar cobrança no cartão — ${JSON.stringify(err)}`);
+  }
+
+  const charge = await chargeRes.json();
+  if (!charge?.invoiceUrl) {
+    throw new Error("Asaas: Link seguro de pagamento no cartão (invoiceUrl) não retornado.");
+  }
+
+  return {
+    paymentId: charge.id,
+    invoiceUrl: charge.invoiceUrl,
   };
 }
 

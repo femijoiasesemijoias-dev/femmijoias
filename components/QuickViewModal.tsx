@@ -208,7 +208,7 @@ export default function QuickViewModal({
                     </span>
                   </div>
                   <span className="text-xs text-stone-500 block mt-1">
-                    ou R$ {product.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} em até 6x de R$ {(product.price / 6).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} sem juros
+                    ou R$ {product.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} • parcelamento no cartão
                   </span>
                 </div>
 

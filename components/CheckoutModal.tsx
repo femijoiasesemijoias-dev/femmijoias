@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, CreditCard, QrCode, ClipboardCheck, ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
+import { X, CreditCard, QrCode, ClipboardCheck, ArrowLeft, CheckCircle2, Loader2, ExternalLink, ShieldCheck } from "lucide-react";
 import { trackEvent } from "@/analytics/pixel";
 
 interface CheckoutItem {
@@ -38,7 +38,7 @@ export default function CheckoutModal({
   pixKey = "contato@femmijoias.com.br"
 }: CheckoutModalProps) {
   const { data: session } = useSession();
-  const [step, setStep] = useState<"form" | "payment" | "processing" | "pix_awaiting" | "success">("form");
+  const [step, setStep] = useState<"form" | "payment" | "processing" | "pix_awaiting" | "card_awaiting" | "success">("form");
   const [paymentMethod, setPaymentMethod] = useState<"pix" | "card">("pix");
   
   // Form states
@@ -47,6 +47,7 @@ export default function CheckoutModal({
   const [email, setEmail] = useState("");
   const [realPixCopyPaste, setRealPixCopyPaste] = useState("");
   const [realPixQrCode, setRealPixQrCode] = useState("");
+  const [realCardInvoiceUrl, setRealCardInvoiceUrl] = useState("");
   const [checkingPayment, setCheckingPayment] = useState(false);
 
   useEffect(() => {
@@ -120,9 +121,9 @@ export default function CheckoutModal({
     return false;
   };
 
-  // Polling automático a cada 5s enquanto aguarda confirmação do PIX real do Asaas
+  // Polling automático a cada 5s enquanto aguarda confirmação real do Asaas (PIX ou Cartão)
   useEffect(() => {
-    if (step !== "pix_awaiting" || !orderId) return;
+    if ((step !== "pix_awaiting" && step !== "card_awaiting") || !orderId) return;
     const interval = setInterval(() => {
       checkPixPaymentStatus(orderId);
     }, 5000);
@@ -165,14 +166,15 @@ export default function CheckoutModal({
         })
       });
 
+      const orderData = await response.json();
+
       if (!response.ok) {
-        throw new Error("Erro ao criar pedido.");
+        throw new Error(orderData?.error || "Erro ao criar pedido.");
       }
 
-      const orderData = await response.json();
       setOrderId(orderData.orderId);
 
-      // Se o Asaas gerou PIX dinâmico real, exibe QR Code + Copia-e-Cola real (SEM simular webhook!)
+      // PIX real do Asaas
       if (orderData.realPayment && orderData.pixCopyPaste) {
         setRealPixCopyPaste(orderData.pixCopyPaste);
         setRealPixQrCode(orderData.pixQrCode || "");
@@ -180,39 +182,19 @@ export default function CheckoutModal({
         return;
       }
 
-      // Fallback apenas quando gateway real não está ativo (ambiente local/teste)
-      setTimeout(async () => {
-        try {
-          await fetch("/api/webhooks", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              event: "payment.success",
-              data: {
-                orderId: orderData.orderId
-              }
-            })
-          });
-        } catch (webhookErr) {
-          console.error("Erro ao simular webhook de pagamento:", webhookErr);
-        }
+      // Cartão de Crédito real via Checkout Seguro do Asaas (invoiceUrl)
+      if (orderData.realPayment && orderData.invoiceUrl) {
+        setRealCardInvoiceUrl(orderData.invoiceUrl);
+        setStep("card_awaiting");
+        window.open(orderData.invoiceUrl, "_blank", "noopener,noreferrer");
+        return;
+      }
 
-        trackEvent("Purchase", {
-          value: total,
-          currency: "BRL",
-          content_ids: items.map((i) => i.id),
-          content_type: "product",
-          num_items: totalUnits,
-        });
+      throw new Error("Não foi possível iniciar o pagamento seguro. Tente novamente.");
 
-        setStep("success");
-      }, 3000);
-
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert("Erro ao processar o pagamento. Tente novamente.");
+      alert(err?.message || "Erro ao processar o pagamento. Verifique seus dados e tente novamente.");
       setStep("payment");
     }
   };
@@ -467,50 +449,17 @@ export default function CheckoutModal({
 
                 {/* Card view */}
                 {paymentMethod === "card" && (
-                  <div className="space-y-4">
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-[9px] font-bold text-stone-500 uppercase">Número do Cartão</label>
-                      <input 
-                        type="text" 
-                        placeholder="0000 0000 0000 0000"
-                        value={cardNumber}
-                        onChange={(e) => setCardNumber(e.target.value)}
-                        className="bg-white border border-stone-300 px-3 py-2 text-xs rounded-sm focus:outline-none focus:border-brand-gold dark:bg-stone-950 dark:border-stone-850 dark:text-white"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-[9px] font-bold text-stone-500 uppercase">Nome impresso no Cartão</label>
-                      <input 
-                        type="text" 
-                        placeholder="MARIA SILVA"
-                        value={cardName}
-                        onChange={(e) => setCardName(e.target.value)}
-                        className="bg-white border border-stone-300 px-3 py-2 text-xs rounded-sm focus:outline-none focus:border-brand-gold dark:bg-stone-950 dark:border-stone-850 dark:text-white uppercase"
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-[9px] font-bold text-stone-500 uppercase">Vencimento (MM/AA)</label>
-                        <input 
-                          type="text" 
-                          placeholder="12/30"
-                          value={cardExpiry}
-                          onChange={(e) => setCardExpiry(e.target.value)}
-                          className="bg-white border border-stone-300 px-3 py-2 text-xs rounded-sm focus:outline-none focus:border-brand-gold dark:bg-stone-950 dark:border-stone-850 dark:text-white"
-                        />
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <label className="text-[9px] font-bold text-stone-500 uppercase">Código de Segurança (CVV)</label>
-                        <input 
-                          type="text" 
-                          placeholder="123"
-                          maxLength={3}
-                          value={cardCvv}
-                          onChange={(e) => setCardCvv(e.target.value)}
-                          className="bg-white border border-stone-300 px-3 py-2 text-xs rounded-sm focus:outline-none focus:border-brand-gold dark:bg-stone-950 dark:border-stone-850 dark:text-white"
-                        />
-                      </div>
-                    </div>
+                  <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-950/40 p-5 space-y-3 text-center">
+                    <ShieldCheck className="h-8 w-8 text-brand-gold mx-auto" />
+                    <h4 className="font-serif text-base font-semibold text-stone-900 dark:text-white">
+                      Pagamento Seguro no Cartão (Asaas)
+                    </h4>
+                    <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+                      Ao clicar em <strong>Pagar</strong>, abriremos o ambiente criptografado oficial do <strong>Asaas</strong> para você digitar seu cartão e escolher o parcelamento com proteção antifraude.
+                    </p>
+                    <p className="text-[11px] text-stone-400">
+                      Seus dados de cartão não ficam salvos no nosso servidor.
+                    </p>
                   </div>
                 )}
 
@@ -598,6 +547,49 @@ export default function CheckoutModal({
 
                 <p className="text-[11px] text-stone-400">
                   Assim que o banco confirmar o PIX, esta tela atualiza automaticamente em poucos segundos.
+                </p>
+              </div>
+            )}
+
+            {/* Step 3.6: Aguardando Pagamento Seguro no Cartão (Asaas invoiceUrl) */}
+            {step === "card_awaiting" && (
+              <div className="mt-6 space-y-5 text-center">
+                <div className="rounded-xl border border-brand-gold/40 bg-[#faf7f2] dark:bg-stone-950/40 p-5">
+                  <CreditCard className="h-8 w-8 text-brand-gold mx-auto mb-2" />
+                  <p className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    Pedido #{orderId.slice(0, 8).toUpperCase()} gerado!
+                  </p>
+                  <p className="text-xl font-bold text-stone-950 dark:text-white mt-1">
+                    R$ {total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                  </p>
+                  <p className="text-[11px] text-stone-500 mt-1">
+                    Finalize o parcelamento no cartão na aba segura do Asaas.
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-2.5">
+                  <a
+                    href={realCardInvoiceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full h-11 rounded-md bg-stone-950 text-white dark:bg-brand-gold dark:text-stone-950 text-xs font-bold uppercase tracking-wider hover:bg-brand-gold hover:text-white transition-colors inline-flex items-center justify-center gap-2"
+                  >
+                    Abrir Pagamento Seguro no Cartão <ExternalLink className="h-4 w-4" />
+                  </a>
+
+                  <button
+                    type="button"
+                    disabled={checkingPayment}
+                    onClick={() => checkPixPaymentStatus(orderId)}
+                    className="w-full h-10 rounded-md border border-stone-300 dark:border-stone-700 text-xs font-semibold text-stone-700 dark:text-stone-300 hover:border-brand-gold hover:text-brand-gold transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    {checkingPayment && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    Já paguei — Verificar confirmação agora
+                  </button>
+                </div>
+
+                <p className="text-[11px] text-stone-400">
+                  Assim que a operadora aprovar o cartão, esta tela atualiza automaticamente.
                 </p>
               </div>
             )}

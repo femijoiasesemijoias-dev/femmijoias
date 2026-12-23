@@ -315,7 +315,7 @@ export default function ProductDetailClient({
           <strong className="text-brand-gold">
             R$ {freeShippingMin.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
           </strong>{" "}
-          • <strong>{PIX_DISCOUNT_PERCENT}% OFF no PIX</strong> • Até {MAX_INSTALLMENTS}x sem juros
+          • <strong>{PIX_DISCOUNT_PERCENT}% OFF no PIX</strong> • Parcelamento no cartão
         </span>
       </div>
 
@@ -523,12 +523,7 @@ export default function ProductDetailClient({
                 <strong className="text-stone-800 dark:text-stone-200">
                   R$ {finalPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                 </strong>{" "}
-                em até{" "}
-                <strong className="text-stone-800 dark:text-stone-200">
-                  {MAX_INSTALLMENTS}x de R${" "}
-                  {installmentPrice.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-                </strong>{" "}
-                sem juros no cartão
+                com parcelamento no cartão de crédito
               </p>
 
               {finalPrice >= freeShippingMin && (

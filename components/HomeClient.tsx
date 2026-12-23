@@ -471,7 +471,7 @@ export default function HomeClient({
           <strong className="text-brand-gold">
             R$ {Number(siteSettings.free_shipping_min || 350).toLocaleString("pt-BR")}
           </strong>{" "}
-          • <strong className="text-emerald-400">5% OFF no PIX</strong> • Até 6x sem juros
+          • <strong className="text-emerald-400">5% OFF no PIX</strong> • Parcelamento no cartão
         </span>
       </div>
 
@@ -1030,7 +1030,7 @@ export default function HomeClient({
                         </span>
                       </div>
                       <span className="text-[10px] text-stone-400 block mt-0.5">
-                        ou 6x de R$ {(product.price / 6).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} sem juros
+                        ou R$ {product.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} • parcelamento no cartão
                       </span>
                     </div>
 

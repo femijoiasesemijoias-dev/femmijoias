@@ -117,7 +117,7 @@ export default function FooterTrustBar({
             </div>
           </div>
           <p className="mt-2 text-[11px] text-stone-500">
-            5% OFF automático no PIX ou até 6x sem juros no cartão de crédito.
+            5% OFF automático no PIX ou parcelamento no cartão de crédito.
           </p>
         </div>
 

@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
-import { createPixCharge } from "@/lib/payment";
+import { createPixCharge, createCardCheckoutCharge } from "@/lib/payment";
 
 const CheckoutSchema = z.object({
   items: z
@@ -201,11 +201,34 @@ export async function POST(req: Request) {
       });
     } catch {}
 
-    // Se ASAAS_API_KEY estiver configurada e pagamento for PIX, gera cobrança real
+    if (!process.env.ASAAS_API_KEY) {
+      return NextResponse.json(
+        { error: "Gateway de pagamento Asaas não está configurado neste ambiente." },
+        { status: 503 }
+      );
+    }
+
+    // Gera cobrança 100% real no Asaas (PIX dinâmico ou Checkout Seguro Cartão)
     let pixCopyPaste: string | undefined;
     let pixQrCode: string | undefined;
-    if (paymentMethod === "pix" && process.env.ASAAS_API_KEY) {
-      try {
+    let invoiceUrl: string | undefined;
+
+    try {
+      if (paymentMethod === "card") {
+        const cardData = await createCardCheckoutCharge(
+          { id: order.id, totalAmount: order.totalAmount },
+          email,
+          name || "Cliente FEMMI",
+          cpf
+        );
+        invoiceUrl = cardData.invoiceUrl;
+        await prisma.order.update({
+          where: { id: order.id },
+          data: {
+            paymentId: cardData.paymentId,
+          },
+        });
+      } else {
         const pixData = await createPixCharge(
           { id: order.id, totalAmount: order.totalAmount },
           email,
@@ -222,9 +245,19 @@ export async function POST(req: Request) {
             pixExpiresAt: pixData.expiresAt,
           },
         });
-      } catch (asaasErr) {
-        console.warn("[Checkout] Falha ao gerar PIX no Asaas, usando fallback:", asaasErr);
       }
+    } catch (asaasErr: any) {
+      console.error("[Checkout] Erro ao gerar cobrança no Asaas:", asaasErr);
+      await prisma.order
+        .update({ where: { id: order.id }, data: { status: "CANCELLED" } })
+        .catch(() => {});
+      return NextResponse.json(
+        {
+          error:
+            "Não foi possível gerar o pagamento no Asaas. Verifique se o CPF informado é válido e tente novamente.",
+        },
+        { status: 400 }
+      );
     }
 
     return NextResponse.json({
@@ -233,9 +266,11 @@ export async function POST(req: Request) {
       progressivePercent,
       couponPercent,
       pixDiscountPercent,
+      paymentMethod: paymentMethod ?? "pix",
       pixCopyPaste,
       pixQrCode,
-      realPayment: Boolean(pixCopyPaste),
+      invoiceUrl,
+      realPayment: true,
     });
   } catch (error) {
     console.error("Erro na rota /api/checkout:", error);
