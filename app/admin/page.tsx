@@ -13,6 +13,7 @@ import AdminOrdersTab from "@/components/AdminOrdersTab";
 import AdminCustomersTab from "@/components/AdminCustomersTab";
 import AdminReviewsTab from "@/components/AdminReviewsTab";
 import AdminCategoriesTab from "@/components/AdminCategoriesTab";
+import AdminUsersTab from "@/components/AdminUsersTab";
 import MediaVideo from "@/components/MediaVideo";
 import { 
   Sparkles, 
@@ -41,7 +42,8 @@ import {
   Power,
   BarChart3,
   Video,
-  FolderTree
+  FolderTree,
+  ShieldCheck
 } from "lucide-react";
 
 interface ProductImage {
@@ -100,6 +102,7 @@ export default function AdminPage() {
     | "coupons"
     | "customers"
     | "reviews"
+    | "admins"
     | "settings"
   >("dashboard");
   
@@ -933,6 +936,7 @@ export default function AdminPage() {
       | "coupons"
       | "customers"
       | "reviews"
+      | "admins"
       | "settings";
     label: string;
     icon: React.ReactNode;
@@ -947,6 +951,7 @@ export default function AdminPage() {
     { id: "coupons", label: "Cupons", icon: <Tag className="h-4 w-4" /> },
     { id: "customers", label: "Clientes & Leads", icon: <Users className="h-4 w-4" /> },
     { id: "reviews", label: "Avaliações (UGC)", icon: <Star className="h-4 w-4" /> },
+    { id: "admins", label: "Administradores", icon: <ShieldCheck className="h-4 w-4" /> },
     { id: "settings", label: "Configurações", icon: <Settings className="h-4 w-4" /> },
   ];
 
@@ -2560,6 +2565,7 @@ export default function AdminPage() {
         {activeTab === "orders" && <AdminOrdersTab />}
         {activeTab === "customers" && <AdminCustomersTab />}
         {activeTab === "reviews" && <AdminReviewsTab />}
+        {activeTab === "admins" && <AdminUsersTab />}
 
       </main>
       </div>
