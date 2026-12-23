@@ -449,7 +449,7 @@ export default function Home() {
 
       {/* Header */}
       <header className="sticky top-0 z-40 w-full border-b border-stone-200/70 bg-[#fbf8f3]/90 backdrop-blur-md dark:border-stone-800/60 dark:bg-[#0f0e0d]/90">
-        <div className="mx-auto flex h-20 max-w-[1600px] items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           
           {/* Menu Mobile Button */}
           <button 
@@ -693,7 +693,7 @@ export default function Home() {
 
       {/* Trust Badges */}
       <section className="bg-stone-100 py-10 dark:bg-stone-900/40 border-y border-stone-200/40 dark:border-stone-800/40">
-        <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-3 text-center">
             <div className="flex flex-col items-center">
               <div className="rounded-full bg-brand-gold/10 p-3 text-brand-gold mb-3">
@@ -722,7 +722,7 @@ export default function Home() {
 
       {/* Explore por Estilo (Grade Visual de Categorias) */}
       <section className="py-14 bg-[#f4ede3]/50 dark:bg-stone-900/20 border-b border-stone-200/50 dark:border-stone-800/50">
-        <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
             <div>
               <span className="text-xs font-semibold tracking-widest uppercase text-brand-gold block">
@@ -772,7 +772,7 @@ export default function Home() {
 
       {/* Featured Products (Catálogo Ativo do Banco) */}
       <section id="destaques" className="py-20">
-        <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-xl mx-auto mb-10">
             <span className="text-xs font-semibold tracking-widest uppercase text-brand-gold mb-2 block">Seleção Especial</span>
             <h2 className="font-serif text-3xl font-light text-stone-950 sm:text-4xl dark:text-white">
@@ -873,91 +873,102 @@ export default function Home() {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-y-10 gap-x-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
               {displayedProducts.map((product, idx) => (
-                <motion.div 
+                <motion.div
                   key={product.id}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 16 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: idx * 0.05 }}
+                  transition={{ duration: 0.4, delay: idx * 0.04 }}
                   viewport={{ once: true }}
-                  className="group relative flex flex-col bg-white rounded-md overflow-hidden border border-stone-200/50 shadow-sm dark:bg-stone-900/20 dark:border-stone-800/50"
+                  className="group relative flex flex-col bg-white/85 rounded-xl overflow-hidden border border-stone-200/60 hover:border-brand-gold/40 shadow-[0_2px_12px_-4px_rgba(31,27,24,0.06)] hover:shadow-[0_12px_28px_-8px_rgba(31,27,24,0.12)] transition-all duration-300 dark:bg-stone-900/40 dark:border-stone-800/60"
                 >
                   {/* Product Image Wrapper */}
-                  <div className="aspect-square w-full bg-stone-100 overflow-hidden relative">
-                    <Image 
-                      src={product.images?.[0]?.url || "/ring_gold.png"}
-                      alt={product.name}
-                      fill
-                      className="object-cover object-center transition-transform duration-700 group-hover:scale-105"
-                    />
+                  <div className="aspect-[4/5] w-full bg-[#f4efe7] overflow-hidden relative">
+                    <Link
+                      href={`/produto/${encodeURIComponent(product.sku || product.id)}`}
+                      className="block relative w-full h-full"
+                    >
+                      <Image
+                        src={product.images?.[0]?.url || "/ring_gold.png"}
+                        alt={product.name}
+                        fill
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                        className="object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                      />
+                    </Link>
                     {product.videoUrl && (
-                      <div className="absolute top-3 left-3 z-20 pointer-events-none">
+                      <div className="absolute top-2.5 left-2.5 z-20 pointer-events-none">
                         <VideoBadge />
                       </div>
                     )}
 
-                    {/* Botão Hover Quick View */}
-                    <div 
+                    {/* Botão discreto Quick View no hover */}
+                    <button
+                      type="button"
                       onClick={() => handleOpenQuickView(product)}
-                      className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer z-10"
+                      className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 bg-white/92 backdrop-blur-sm text-stone-900 font-semibold px-3.5 py-1.5 text-[11px] rounded-full inline-flex items-center gap-1.5 shadow-sm opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-250 hover:bg-stone-950 hover:text-white cursor-pointer whitespace-nowrap"
                     >
-                      <button className="bg-white/95 text-stone-950 font-semibold px-4 py-2 text-xs rounded-full inline-flex items-center gap-1.5 shadow transform translate-y-3 group-hover:translate-y-0 transition-all hover:bg-brand-gold hover:text-white">
-                        <Eye className="h-3.5 w-3.5" /> Visualizar Peça
-                      </button>
-                    </div>
-                    
+                      <Eye className="h-3 w-3" /> Espiar peça
+                    </button>
+
                     {/* Floating Wishlist Button */}
-                    <button 
+                    <button
+                      type="button"
                       onClick={() => toggleWishlist(product.id)}
-                      className="absolute top-3 right-3 p-2 bg-white/80 dark:bg-stone-900/80 backdrop-blur-sm rounded-full shadow hover:bg-white dark:hover:bg-stone-850 text-stone-600 dark:text-stone-300 hover:text-red-500 transition-colors z-20"
+                      aria-label="Favoritar peça"
+                      className="absolute top-2.5 right-2.5 p-1.5 bg-white/85 dark:bg-stone-900/80 backdrop-blur-sm rounded-full shadow-xs hover:bg-white text-stone-500 hover:text-red-500 transition-colors z-20 cursor-pointer"
                     >
-                      <Heart className={`h-4.5 w-4.5 ${wishlist.includes(product.id) ? "fill-red-500 text-red-500" : ""}`} />
+                      <Heart className={`h-4 w-4 ${wishlist.includes(product.id) ? "fill-red-500 text-red-500" : ""}`} />
                     </button>
 
                     {/* Stock Alert Badge */}
                     {product.stock <= 0 && (
-                      <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-red-650 text-white font-bold text-[9px] uppercase tracking-wider rounded z-20">
+                      <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 bg-red-600 text-white font-semibold text-[9px] uppercase tracking-wider rounded-full z-20">
                         Esgotado
                       </span>
                     )}
                     {product.stock > 0 && product.stock <= 2 && (
-                      <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-amber-600 text-white font-bold text-[9px] uppercase tracking-wider rounded z-20">
-                        Últimas peças
+                      <span className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-amber-700/90 text-white font-semibold text-[9px] uppercase tracking-wider rounded-full z-20 backdrop-blur-xs">
+                        Últimas {product.stock}
                       </span>
                     )}
                   </div>
 
-                  {/* Info */}
-                  <div className="flex flex-1 flex-col p-5">
-                    <span className="text-[10px] font-semibold tracking-wider text-brand-gold uppercase">{product.category?.name || "Joias"}</span>
+                  {/* Info limpa, proporcional e acolhedora */}
+                  <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+                    <span className="text-[9px] font-semibold tracking-[0.16em] text-brand-gold uppercase">
+                      {product.category?.name || "Joias"}
+                    </span>
                     <Link
                       href={`/produto/${encodeURIComponent(product.sku || product.id)}`}
-                      className="mt-1 font-serif text-base font-semibold text-stone-950 dark:text-white tracking-wide hover:text-brand-gold block"
+                      className="mt-1 font-serif text-[13px] sm:text-sm font-medium leading-snug text-stone-900 dark:text-white hover:text-brand-gold transition-colors line-clamp-2 min-h-[2.3rem]"
                     >
                       {product.name}
                     </Link>
-                    <p className="mt-2 text-xs text-stone-500 dark:text-stone-400 line-clamp-2">
-                      {product.description}
-                    </p>
-                    <div className="mt-4 flex items-center justify-between gap-2">
-                      <div>
-                        <span className="text-base font-bold text-stone-950 dark:text-white block">
+
+                    <div className="mt-3 pt-2.5 border-t border-stone-100 dark:border-stone-800/70">
+                      <div className="flex items-baseline gap-1.5 flex-wrap">
+                        <span className="text-sm sm:text-[15px] font-semibold text-stone-950 dark:text-white">
                           R$ {(product.price * 0.95).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-                          <span className="ml-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">no PIX</span>
                         </span>
-                        <span className="text-[10px] text-stone-400">
-                          ou R$ {product.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} em 6x
+                        <span className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+                          no PIX
                         </span>
                       </div>
-                      <button 
-                        onClick={() => handleAddToCart(product.id, 1)}
-                        disabled={product.stock <= 0}
-                        className="inline-flex h-9 items-center justify-center rounded-sm bg-stone-950 px-4 text-xs font-medium tracking-wide text-white transition-colors hover:bg-brand-gold dark:bg-stone-200 dark:text-stone-950 dark:hover:bg-brand-gold dark:hover:text-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-                      >
-                        {product.stock <= 0 ? "INDISPONÍVEL" : "GARANTIR PEÇA"}
-                      </button>
+                      <span className="text-[10px] text-stone-400 block mt-0.5">
+                        ou 6x de R$ {(product.price / 6).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} sem juros
+                      </span>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleAddToCart(product.id, 1)}
+                      disabled={product.stock <= 0}
+                      className="mt-3 w-full inline-flex h-9 items-center justify-center rounded-lg border border-stone-900/15 bg-[#faf7f2] text-[11px] font-semibold tracking-wider uppercase text-stone-900 transition-all hover:bg-stone-950 hover:text-white hover:border-stone-950 dark:bg-stone-800 dark:text-stone-100 dark:border-stone-700 dark:hover:bg-brand-gold dark:hover:text-stone-950 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      {product.stock <= 0 ? "Indisponível" : "Adicionar à sacola"}
+                    </button>
                   </div>
                 </motion.div>
               ))}
@@ -1088,7 +1099,7 @@ export default function Home() {
 
       {/* Footer */}
       <footer className="bg-stone-100 text-stone-600 dark:bg-stone-950 dark:text-stone-400 border-t border-stone-200/50 dark:border-stone-800/50 pt-16 pb-24">
-        <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
             
             {/* Logo e Resumo */}
