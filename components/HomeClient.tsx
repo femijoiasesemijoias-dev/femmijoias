@@ -78,6 +78,7 @@ const fallbackBanners: Banner[] = [];
 
 export interface HomeClientProps {
   initialProducts?: DBProduct[];
+  initialCategories?: Category[];
   initialBanners?: Banner[];
   initialSettings?: Record<string, string>;
 }
@@ -95,6 +96,7 @@ function detectMaterialBadge(product: { name?: string; description?: string }): 
 
 export default function HomeClient({
   initialProducts = [],
+  initialCategories = [],
   initialBanners = [],
   initialSettings,
 }: HomeClientProps) {
@@ -103,6 +105,7 @@ export default function HomeClient({
   // Banco de dados states (pré-hidratados via SSR para zero spinner e SEO perfeito)
   const [products, setProducts] = useState<DBProduct[]>(initialProducts);
   const [categories, setCategories] = useState<Category[]>(() => {
+    if (initialCategories.length > 0) return initialCategories;
     const map: Record<string, Category> = {};
     initialProducts.forEach((p) => {
       if (p.category) map[p.category.id] = p.category;
@@ -183,6 +186,11 @@ export default function HomeClient({
 
         if (Array.isArray(data.products)) {
           setProducts(data.products);
+        }
+
+        if (Array.isArray(data.categories) && data.categories.length > 0) {
+          setCategories(data.categories);
+        } else if (Array.isArray(data.products)) {
           const uniqueCatsMap: Record<string, Category> = {};
           data.products.forEach((p: DBProduct) => {
             if (p.category) {
@@ -1200,30 +1208,29 @@ export default function HomeClient({
               </p>
             </div>
 
-            {/* Categorias Dinâmicas */}
+            {/* Categorias Dinâmicas (4 base + todas as categorias cadastradas no CRUD) */}
             <div>
               <h4 className="text-xs font-bold text-stone-950 dark:text-white uppercase tracking-wider mb-4">Categorias</h4>
               <ul className="space-y-2 text-xs">
-                {categories.length > 0 ? (
-                  categories.map((cat) => (
-                    <li key={cat.id}>
-                      <a
-                        href="#destaques"
-                        onClick={() => setSelectedCategoryFilter(cat.name)}
-                        className="hover:text-brand-gold block py-0.5"
-                      >
-                        {cat.name}
-                      </a>
-                    </li>
-                  ))
-                ) : (
-                  <>
-                    <li><a href="#destaques" onClick={() => setSelectedCategoryFilter("Anéis")} className="hover:text-brand-gold">Anéis</a></li>
-                    <li><a href="#destaques" onClick={() => setSelectedCategoryFilter("Colares")} className="hover:text-brand-gold">Colares</a></li>
-                    <li><a href="#destaques" onClick={() => setSelectedCategoryFilter("Brincos")} className="hover:text-brand-gold">Brincos</a></li>
-                    <li><a href="#destaques" onClick={() => setSelectedCategoryFilter("Pulseiras")} className="hover:text-brand-gold">Pulseiras</a></li>
-                  </>
-                )}
+                {Array.from(
+                  new Set([
+                    "Anéis",
+                    "Colares",
+                    "Brincos",
+                    "Pulseiras",
+                    ...categories.map((c) => c.name),
+                  ])
+                ).map((catName) => (
+                  <li key={catName}>
+                    <a
+                      href="#destaques"
+                      onClick={() => setSelectedCategoryFilter(catName)}
+                      className="hover:text-brand-gold block py-0.5"
+                    >
+                      {catName}
+                    </a>
+                  </li>
+                ))}
               </ul>
             </div>
 

@@ -40,7 +40,7 @@ const DEFAULT_SETTINGS: Record<string, string> = {
 
 export async function GET() {
   try {
-    const [products, banners, settingsRows] = await Promise.all([
+    const [products, categories, banners, settingsRows] = await Promise.all([
       prisma.product.findMany({
         include: {
           images: true,
@@ -49,6 +49,9 @@ export async function GET() {
         orderBy: {
           createdAt: "desc",
         },
+      }),
+      prisma.category.findMany({
+        orderBy: { name: "asc" },
       }),
       prisma.banner.findMany({
         where: { isActive: true },
@@ -66,6 +69,7 @@ export async function GET() {
 
     return NextResponse.json({
       products,
+      categories,
       banners,
       settings,
     });
@@ -74,6 +78,7 @@ export async function GET() {
     return NextResponse.json(
       {
         products: [],
+        categories: [],
         banners: [],
         settings: DEFAULT_SETTINGS,
         fallback: true,

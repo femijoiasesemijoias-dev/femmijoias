@@ -43,11 +43,12 @@ const DEFAULT_SETTINGS: Record<string, string> = {
 
 export default async function HomePage() {
   let initialProducts: any[] = [];
+  let initialCategories: { id: string; name: string; slug: string }[] = [];
   let initialBanners: any[] = [];
   const initialSettings: Record<string, string> = { ...DEFAULT_SETTINGS };
 
   try {
-    const [products, banners, settingsRows] = await Promise.all([
+    const [products, categories, banners, settingsRows] = await Promise.all([
       prisma.product.findMany({
         include: {
           images: true,
@@ -55,12 +56,21 @@ export default async function HomePage() {
         },
         orderBy: { createdAt: "desc" },
       }),
+      prisma.category.findMany({
+        orderBy: { name: "asc" },
+      }),
       prisma.banner.findMany({
         where: { isActive: true },
         orderBy: { createdAt: "desc" },
       }),
       prisma.siteSetting.findMany(),
     ]);
+
+    initialCategories = categories.map((c) => ({
+      id: c.id,
+      name: c.name,
+      slug: c.slug,
+    }));
 
     initialProducts = products.map((p) => ({
       id: p.id,
@@ -100,6 +110,7 @@ export default async function HomePage() {
   return (
     <HomeClient
       initialProducts={initialProducts}
+      initialCategories={initialCategories}
       initialBanners={initialBanners}
       initialSettings={initialSettings}
     />

@@ -7,6 +7,8 @@ import {
   ProductDetailData,
 } from "@/lib/products";
 
+export const revalidate = 60;
+
 export const metadata: Metadata = {
   title: "Compre o Look | FEMMI Joias no Instagram",
   description:

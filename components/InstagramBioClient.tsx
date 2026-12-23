@@ -15,9 +15,11 @@ import {
   ExternalLink,
   ArrowRight,
   Tag,
+  Play,
 } from "lucide-react";
 import CartDrawer from "@/components/CartDrawer";
 import CheckoutModal from "@/components/CheckoutModal";
+import { VideoBadge } from "@/components/MediaVideo";
 import { trackEvent } from "@/analytics/pixel";
 import { trackStoreEvent } from "@/lib/analytics";
 import {
@@ -38,7 +40,8 @@ interface CartItem {
 interface InstagramPost {
   id: string;
   media_type: "IMAGE" | "VIDEO" | "CAROUSEL_ALBUM";
-  media_url: string;
+  media_url?: string;
+  thumbnail_url?: string;
   caption?: string;
   permalink: string;
   timestamp: string;
@@ -354,6 +357,11 @@ export default function InstagramBioClient({
                     sizes="(max-width: 640px) 50vw, 33vw"
                     className="object-cover transition-transform duration-500 group-hover:scale-105"
                   />
+                  {product.videoUrl && (
+                    <div className="absolute top-2 left-2 z-10 pointer-events-none">
+                      <VideoBadge />
+                    </div>
+                  )}
                   {product.stock > 0 && product.stock <= 2 && (
                     <span className="absolute bottom-2 left-2 rounded bg-amber-600 px-2 py-0.5 text-[9px] font-bold uppercase text-white">
                       Últimas peças
@@ -426,23 +434,35 @@ export default function InstagramBioClient({
               </a>
             </div>
             <div className="grid grid-cols-3 gap-2">
-              {posts.map((post) => (
-                <a
-                  key={post.id}
-                  href={post.permalink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="relative aspect-square rounded-lg overflow-hidden bg-stone-200 block group"
-                >
-                  <Image
-                    src={post.media_url}
-                    alt={post.caption?.slice(0, 50) || "Post FEMMI"}
-                    fill
-                    unoptimized
-                    className="object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                </a>
-              ))}
+              {posts.map((post) => {
+                const imgSrc =
+                  post.media_type === "VIDEO"
+                    ? post.thumbnail_url || post.media_url
+                    : post.media_url;
+                if (!imgSrc) return null;
+                return (
+                  <a
+                    key={post.id}
+                    href={post.permalink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="relative aspect-square rounded-lg overflow-hidden bg-stone-200 block group"
+                  >
+                    <Image
+                      src={imgSrc}
+                      alt={post.caption?.slice(0, 50) || "Post FEMMI"}
+                      fill
+                      unoptimized
+                      className="object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    {post.media_type === "VIDEO" && (
+                      <span className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[9px] font-bold uppercase text-white backdrop-blur-xs">
+                        <Play className="h-2.5 w-2.5 fill-current" /> Reel
+                      </span>
+                    )}
+                  </a>
+                );
+              })}
             </div>
           </section>
         )}
