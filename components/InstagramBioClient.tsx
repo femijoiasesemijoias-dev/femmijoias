@@ -251,9 +251,32 @@ export default function InstagramBioClient({
             FEMMI Joias <span className="text-brand-gold italic">• Compre o Look</span>
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-md">
-            @{cleanHandle} — Semijoias autorais banhadas a ouro 18k e ródio nobre. Escolha sua peça
-            favorita do Instagram e finalize em segundos.
+            @{cleanHandle} — Prata 925 e semijoias autorais banhadas a ouro 18k e ródio nobre. Escolha sua peça
+            favorita e finalize em segundos.
           </p>
+
+          {/* Canais Sociais Oficiais */}
+          <div className="mt-3 flex items-center justify-center gap-2.5 text-[11px]">
+            <a
+              href={`https://www.instagram.com/${cleanHandle}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-3 py-1 font-semibold text-stone-700 dark:text-stone-300 hover:border-brand-gold hover:text-brand-gold transition-colors"
+            >
+              <span>Instagram</span>
+            </a>
+            <a
+              href="https://www.tiktok.com/@femmijoias.oficial?lang=pt-BR"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 px-3 py-1 font-semibold text-stone-700 dark:text-stone-300 hover:border-brand-gold hover:text-brand-gold transition-colors"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+              </svg>
+              <span>TikTok</span>
+            </a>
+          </div>
 
           {/* Selos rápidos */}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px]">
