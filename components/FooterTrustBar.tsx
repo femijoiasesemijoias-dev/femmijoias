@@ -179,41 +179,41 @@ export default function FooterTrustBar({
           </div>
         </div>
 
-        {/* 3. Canais Oficiais (Instagram, TikTok e WhatsApp) */}
+        {/* 3. Canais Oficiais (somente ícones) */}
         <div className="md:text-right">
           <h4 className="text-xs font-bold uppercase tracking-wider text-stone-950 dark:text-white mb-3">
             Canais Oficiais
           </h4>
-          <div className="flex flex-wrap items-center md:justify-end gap-2.5">
+          <div className="flex items-center md:justify-end gap-2.5">
             <a
               href={`https://www.instagram.com/${cleanHandle}`}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Instagram oficial FEMMI Joias"
-              className="inline-flex items-center gap-2 rounded-full border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 px-4 py-2 text-xs font-semibold text-stone-800 dark:text-stone-200 hover:border-brand-gold hover:text-brand-gold transition-colors shadow-2xs"
+              title={`Instagram @${cleanHandle}`}
+              aria-label={`Instagram oficial @${cleanHandle}`}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-800 dark:text-stone-200 hover:border-brand-gold hover:text-brand-gold transition-colors shadow-2xs"
             >
               <InstagramSvg />
-              <span>@{cleanHandle}</span>
             </a>
             <a
               href="https://www.tiktok.com/@femmijoias.oficial?lang=pt-BR"
               target="_blank"
               rel="noopener noreferrer"
+              title="TikTok @femmijoias.oficial"
               aria-label="TikTok oficial FEMMI Joias"
-              className="inline-flex items-center gap-2 rounded-full border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 px-4 py-2 text-xs font-semibold text-stone-800 dark:text-stone-200 hover:border-brand-gold hover:text-brand-gold transition-colors shadow-2xs"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-800 dark:text-stone-200 hover:border-brand-gold hover:text-brand-gold transition-colors shadow-2xs"
             >
               <TikTokSvg />
-              <span>TikTok</span>
             </a>
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
+              title="WhatsApp FEMMI Joias"
               aria-label="WhatsApp oficial FEMMI Joias"
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white transition-colors shadow-2xs"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-colors shadow-2xs"
             >
-              <MessageCircle className="h-4 w-4" />
-              <span>WhatsApp</span>
+              <MessageCircle className="h-[18px] w-[18px]" />
             </a>
           </div>
         </div>
